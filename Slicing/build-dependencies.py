@@ -49,4 +49,4 @@ build('boost',boost,['-DBOOST_INCLUDE_LIBRARIES=system;filesystem;thread;log;loc
 tbb=source('oneTBB-2021.5.0.zip','https://github.com/oneapi-src/oneTBB/archive/refs/tags/v2021.5.0.zip',
     '83ea786c964a384dd72534f9854b419716f412f9d43c0be88d41874763e7bb47','oneTBB-2021.5.0')
 build('tbb',tbb,['-DBUILD_SHARED_LIBS=OFF','-DTBB_STRICT=OFF','-DTBB_TEST=OFF','-DTBB_EXAMPLES=OFF'])
-print(f'Boost and TBB built for {args.sdk}. Bambu libslic3r and Swift integration remain unfinished.')
+print(f'Boost and TBB built for {args.sdk}. Continue with the remaining stages in build-engine.py.')
