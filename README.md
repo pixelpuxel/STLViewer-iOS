@@ -8,6 +8,14 @@ Der eingebettete originale Bambu-Studio-FFF-Kern erzeugt G-Code auf dem Gerät. 
 
 Die direkte Druckeranbindung über ein Bambu-Konto ist noch nicht verfügbar. Kein physischer Drucktest wurde ausgeführt. STL Viewer sendet keine Druckaufträge. Obergrenzen und Architektur stehen in [Slicing/README.md](Slicing/README.md).
 
+## Einstellungen und Bambu-Konto
+
+„Modell slicen“ ist jetzt auch für STL und OBJ sichtbar. OBJ-ZIP wird aus derselben Geometrie wie die Vorschau geslicet; Farben/Texturen werden nicht automatisch Filamenten zugeordnet. Rohmodelle werden ohne Skalierung auf dem Druckbett zentriert und auf Z=0 gesetzt.
+
+Die eigene Seite Einstellungen bietet den durchsuchbaren nativen FFF-Parameterkatalog mit deutschen Bambu-Texten. Eigene Abweichungen überschreiben beim Slicen das gewählte Profil und werden nativ validiert. Grundlegende Werte besitzen Schalter/Auswahlfelder, komplexe Listen und G-Code bleiben im ursprünglichen Bambu-Werteformat editierbar. Externe Nachbearbeitungsskripte bleiben auf iOS gesperrt.
+
+Optional: direkte Bambu-Anmeldung per Passwort oder E-Mail-Code und Abruf gebundener Drucker. Konto/Region/Token werden gerätegebunden im iOS-Schlüsselbund gespeichert, Passwörter nicht dauerhaft. Der Entwickler betreibt keinen Proxy. Ohne eigenes Konto kann der Transport mit den enthaltenen Tests geprüft werden; eine Live-Nutzerkonto- oder Druckprüfung wird damit nicht behauptet. **Cloud-Druck ist bis zur akzeptierten mobilen Bambu-App-Identität weiterhin nicht verfügbar.** Auch CAD-/Bemalungswerkzeuge und weitere Desktop-Funktionen sind nicht automatisch Teil dieses mobilen Viewers. Die öffentliche Datenschutzerklärung beschreibt die optionale Übermittlung an Bambu.
+
 ## Aus Quellcode bauen
 
 Erforderlich: macOS, vollständiges Xcode mit iOS-/Simulator-SDK, Python 3, Git, Perl, Make und Ruby mit dem Gem `xcodeproj` (zum Erzeugen des Projekts). iOS 17 oder neuer, arm64. CMake 3.31.6 wird lokal in einer virtuellen Umgebung installiert. Gepinnte Abhängigkeiten werden aus öffentlichen Originalquellen geladen und mit SHA-256 geprüft.

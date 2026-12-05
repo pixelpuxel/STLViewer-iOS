@@ -7,81 +7,84 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
-		0522DF48C293D330B3BD2284 /* STLViewerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 678EC0A6D4F2C0ADFED7BC56 /* STLViewerApp.swift */; };
-		053D56ACBDC51894E000E894 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 814E4D02D307A4DDE87C1DA2 /* Foundation.framework */; };
-		09F043B08C95F242DBE60489 /* PaintSelector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B0D64E5A70D57626E0888BE /* PaintSelector.swift */; };
-		0B6E5FABFA8938ACCCD31BFB /* SlicingFixtures in Resources */ = {isa = PBXBuildFile; fileRef = 954CA6F1294BC0AE0F536955 /* SlicingFixtures */; };
-		0E92DF607EAD3E2F4CB6C354 /* SharedFileReceiverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = E08240D6B39CE5C99281E359 /* SharedFileReceiverTests.swift */; };
-		0FE23A1B13EDB615FF1EF875 /* ViewerStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6E4A36E1A829A27F80018394 /* ViewerStoreTests.swift */; };
-		15780B8A23D8756D060DB24A /* STLViewerShare.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = AEF5B98A780D5019ED68431C /* STLViewerShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
-		17E5D11CDE38D4E055CE7991 /* Samples in Resources */ = {isa = PBXBuildFile; fileRef = 185B5C75D161E20810661E6D /* Samples */; };
-		1953AA03DFC8D6212BB280B7 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 814E4D02D307A4DDE87C1DA2 /* Foundation.framework */; };
-		1CB69AD3E573EC2ECD15E512 /* SharedFileReceiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52520CAFC9C72A9ED12ED3F0 /* SharedFileReceiver.swift */; };
-		1FB0D311424636AB37CFF40B /* ThreeMF.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1F9B137734E8F7FB221061 /* ThreeMF.swift */; };
-		22D4A374D86A1813A065512C /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B06CB420F57A5DC4937814E /* Model.swift */; };
-		23E151129B521B082E102072 /* SlicingLicenseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = F2A934CADF81F0696A90F614 /* SlicingLicenseView.swift */; };
-		2A93624A710D2FB9FA3AE2A0 /* ImportFileName.swift in Sources */ = {isa = PBXBuildFile; fileRef = 083899486D87C8B997F0FB42 /* ImportFileName.swift */; };
-		424C27F366F3C30DE09BDF42 /* LocalSlicer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 869CCFE63BBF5F9815CEBCEE /* LocalSlicer.swift */; };
-		5722DB70B96C80E806CE658F /* ModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5D8B1D9686FEDFBCE49B7A3D /* ModelTests.swift */; };
-		64417EA94B9D14169E022BB8 /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = D27F8C7093A54C8D9D5D800B /* ShareViewController.swift */; };
-		68C8E436DDFFFD4136B207AE /* GCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E960D937A63B9349C910D77 /* GCode.swift */; };
-		6929CAE033AC3C916DFABB99 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 5B301A43557E3FC5EC704CC8 /* PrivacyInfo.xcprivacy */; };
-		6CFAC4F5CCBB1919A81D8500 /* Archive.swift in Sources */ = {isa = PBXBuildFile; fileRef = E63FCE4AC26E44B386E10A19 /* Archive.swift */; };
-		7567A04719EF99C7B892D34D /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 814E4D02D307A4DDE87C1DA2 /* Foundation.framework */; };
-		9792DF40BB8CADEA1204CEA5 /* SharedFileReceiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 52520CAFC9C72A9ED12ED3F0 /* SharedFileReceiver.swift */; };
-		9DD25898CE87491A9F7F915E /* OBJReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D958E333F335991B682EA212 /* OBJReader.swift */; };
-		A0A5FDAB880647C752B95DAD /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 501F7A914FA8E719DC8AF3DE /* Assets.xcassets */; };
-		AE2507E1A7955F84F02E4F59 /* Archive.swift in Sources */ = {isa = PBXBuildFile; fileRef = E63FCE4AC26E44B386E10A19 /* Archive.swift */; };
-		AE3E228CF28569432E47116B /* ThreeMF.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC1F9B137734E8F7FB221061 /* ThreeMF.swift */; };
-		B283D2A9DB031DDF2AC2261C /* OBJReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = D958E333F335991B682EA212 /* OBJReader.swift */; };
-		B334D0331183DBD773B9A4E5 /* Viewport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 069C2764E3371E8772B329B7 /* Viewport.swift */; };
-		B53DDA4B66CDACAA125441F2 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = E5492A5EE03E7FDF1B574A5C /* PrivacyInfo.xcprivacy */; };
-		BD02CCDA4A9EA60EF8F82359 /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7B06CB420F57A5DC4937814E /* Model.swift */; };
-		BD9F3718597958B33C429D45 /* SharedImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27F19E8D30C61DD2301804F8 /* SharedImport.swift */; };
-		BF13FC840A49B3AD29C84751 /* ImportFileName.swift in Sources */ = {isa = PBXBuildFile; fileRef = 083899486D87C8B997F0FB42 /* ImportFileName.swift */; };
-		C59D56C276C59E849BFA7905 /* SlicingLicenses in Resources */ = {isa = PBXBuildFile; fileRef = 8CAB703DDC2C31AE7E47F3E0 /* SlicingLicenses */; };
-		D38F529CB359F1AF5A6A1AC4 /* Viewport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 069C2764E3371E8772B329B7 /* Viewport.swift */; };
-		DF53C72B4144F506D748018A /* PaintSelector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3B0D64E5A70D57626E0888BE /* PaintSelector.swift */; };
-		EDA319B20ED9E74A3016A2FC /* SharedImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 27F19E8D30C61DD2301804F8 /* SharedImport.swift */; };
-		EEEA36D1132F21B87E65F513 /* GCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 2E960D937A63B9349C910D77 /* GCode.swift */; };
-		EFDE537E9ED9A1DD210AA6A7 /* SlicingProfiles in Resources */ = {isa = PBXBuildFile; fileRef = 151DF04064176B3152F2C26A /* SlicingProfiles */; };
-		FA3165ABE668B2E93736686D /* LocalSlicerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = D2891BA8899288BA6D074DCB /* LocalSlicerTests.swift */; };
-		FD3C0F34CFFA691DFC95B06E /* ViewerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3E66AD796B76E0DFF5532FD8 /* ViewerUITests.swift */; };
-		FFD237E7AD199D78883D5844 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 814E4D02D307A4DDE87C1DA2 /* Foundation.framework */; };
+		0DB8B365CAB714350CC78E86 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = BDE2EEE7C7445DA319D61BE5 /* Assets.xcassets */; };
+		15E9DA64DDFE81079AF29105 /* Viewport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61D276201CE649F5C2A77AF7 /* Viewport.swift */; };
+		16B728336C70ADF12F3C46F2 /* BambuCloudTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 887AFEFB1DAFED4B726181F3 /* BambuCloudTests.swift */; };
+		1B9519403C4DF0D032F579D8 /* Viewport.swift in Sources */ = {isa = PBXBuildFile; fileRef = 61D276201CE649F5C2A77AF7 /* Viewport.swift */; };
+		2A6B8FD6E63C32D4CC3F5F2D /* SharedImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF5CF91C63709D1981B96F96 /* SharedImport.swift */; };
+		2BA4A80C712AD1834B8BF586 /* OBJReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1510CB8610A70451B58488A4 /* OBJReader.swift */; };
+		2ED1A9E7837FD2D426FE01AA /* SlicerSettings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9020EA8F470DE40E8770470F /* SlicerSettings.swift */; };
+		371C1EBB146B440307852BE2 /* Samples in Resources */ = {isa = PBXBuildFile; fileRef = BBBB85D258E8CEAA0190F7E6 /* Samples */; };
+		379D48B419BA82D96326550A /* SharedFileReceiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86492DCF55BF4CFFFE149C60 /* SharedFileReceiver.swift */; };
+		3B5F31628538D338C376C703 /* OBJReader.swift in Sources */ = {isa = PBXBuildFile; fileRef = 1510CB8610A70451B58488A4 /* OBJReader.swift */; };
+		44A06E34088FDBB1B5B026AD /* BambuCloud.swift in Sources */ = {isa = PBXBuildFile; fileRef = 55297D338C9615FA9C212C3D /* BambuCloud.swift */; };
+		47C1E969DF64E6B3972B29CB /* ViewerStoreTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5406DA3C84B0F5F1830438F5 /* ViewerStoreTests.swift */; };
+		58A9E7E47711FFF31140FA42 /* ModelTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 307DA721788C332E1A3FE386 /* ModelTests.swift */; };
+		613EC74FB02BDC7192A21FC5 /* STLViewerApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 68FF0B3FD47E57377B6CE281 /* STLViewerApp.swift */; };
+		6519061865790DBDDCEBF124 /* SlicingLicenseView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 85F67C16BE6DCCF10510BFB6 /* SlicingLicenseView.swift */; };
+		67BF9DF86D81C35810B96220 /* ThreeMF.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6703A05B62E9AD7524FF75A /* ThreeMF.swift */; };
+		6BACE154160C1905B19BEB96 /* GCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C957584E722DA127B12AB /* GCode.swift */; };
+		73CC87B39F37DB0607737473 /* ViewerUITests.swift in Sources */ = {isa = PBXBuildFile; fileRef = EFEEB33F6EF3346F75D502FF /* ViewerUITests.swift */; };
+		741DB149A65E02D59C8BA110 /* SlicingLicenses in Resources */ = {isa = PBXBuildFile; fileRef = 8F2C3B08FF3D1E6E13319FEB /* SlicingLicenses */; };
+		7B4F1CE87AF8230FE075E966 /* ImportFileName.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40883DFC36BE5CE7C86F5A44 /* ImportFileName.swift */; };
+		7B60CF21B991FC6E8327F0E9 /* ThreeMF.swift in Sources */ = {isa = PBXBuildFile; fileRef = E6703A05B62E9AD7524FF75A /* ThreeMF.swift */; };
+		7EEB1E7627B4D5C7AE0A0973 /* PaintSelector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 445C6D911CE1D15736207C55 /* PaintSelector.swift */; };
+		8263FB01B5D3C504AE2F31D4 /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B9DC1BAD8D44D75B414B411 /* Model.swift */; };
+		8A4C9F236837BC240829519C /* GCode.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A1C957584E722DA127B12AB /* GCode.swift */; };
+		9205DF9810C8CE92C603C547 /* SharedFileReceiver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86492DCF55BF4CFFFE149C60 /* SharedFileReceiver.swift */; };
+		9BDF5DC4CF48050B5751AA99 /* Archive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DF75BE0E18C0DA2CAEEF98B /* Archive.swift */; };
+		9FBC7157889EF7206B8B5CC5 /* SharedImport.swift in Sources */ = {isa = PBXBuildFile; fileRef = DF5CF91C63709D1981B96F96 /* SharedImport.swift */; };
+		A55B43EE456FED5BE54E1884 /* LocalSlicerTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5341DDDDFD39EDDD3F5AFFF1 /* LocalSlicerTests.swift */; };
+		AA683FA7848BD4CDC8CE8637 /* LocalSlicer.swift in Sources */ = {isa = PBXBuildFile; fileRef = 220856D9DD461084FCF96282 /* LocalSlicer.swift */; };
+		AF0AB131C78AD1DFC611083D /* SlicingProfiles in Resources */ = {isa = PBXBuildFile; fileRef = 9E568F89E0A615ED47BDF161 /* SlicingProfiles */; };
+		B122184BBFDBA6C4D930B5A5 /* ImportFileName.swift in Sources */ = {isa = PBXBuildFile; fileRef = 40883DFC36BE5CE7C86F5A44 /* ImportFileName.swift */; };
+		BE4747360B1D97086F632099 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7862B3443A16880966D414CC /* Foundation.framework */; };
+		C2853911F7B368DE9B3D3BAB /* SharedFileReceiverTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 112ADC16938070F3CCBF1F66 /* SharedFileReceiverTests.swift */; };
+		C393DC9F00909E1CD5377AF0 /* Model.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9B9DC1BAD8D44D75B414B411 /* Model.swift */; };
+		D0C61100CDD6E5DB5C10862E /* Archive.swift in Sources */ = {isa = PBXBuildFile; fileRef = 6DF75BE0E18C0DA2CAEEF98B /* Archive.swift */; };
+		D6E62BE6CBBC9B0537EF2F8E /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 0903F2EB46ECD9BA4CD59F54 /* PrivacyInfo.xcprivacy */; };
+		DAEB92AC5C293584264A57A2 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7862B3443A16880966D414CC /* Foundation.framework */; };
+		E87D18719A0ACE7468B360B8 /* PaintSelector.swift in Sources */ = {isa = PBXBuildFile; fileRef = 445C6D911CE1D15736207C55 /* PaintSelector.swift */; };
+		EAD044E2B3151737DD2A0438 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7862B3443A16880966D414CC /* Foundation.framework */; };
+		EE49A7E7107ACB901B5DFD54 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = CFA7FC1DD277D99288A51978 /* PrivacyInfo.xcprivacy */; };
+		EF82FC177C9EDFB080F2F1C4 /* STLViewerShare.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 4942D2F6C88F79E409EDD442 /* STLViewerShare.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		F2D33BA4885EA7E69E3FBDBE /* ShareViewController.swift in Sources */ = {isa = PBXBuildFile; fileRef = 457412F8F51E88BC1104C862 /* ShareViewController.swift */; };
+		F5DD5B4E0A5F5A84192F904A /* SlicingFixtures in Resources */ = {isa = PBXBuildFile; fileRef = 9D301DEA2CBB3CC0CCFEFC96 /* SlicingFixtures */; };
+		F710412B57BB80AA5E763402 /* Foundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 7862B3443A16880966D414CC /* Foundation.framework */; };
 /* End PBXBuildFile section */
 
 /* Begin PBXContainerItemProxy section */
-		AE6DB45BBEA18F403A8A851F /* PBXContainerItemProxy */ = {
+		231C650B5D65591CB08F0A8D /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = 735E740484206B7C828F8058 /* Project object */;
+			containerPortal = 3BA4B7B1D70B3D734F131F99 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = A0807F485585489BCBDFFCC8;
-			remoteInfo = STLViewerShare;
-		};
-		DEFF15FAD18C286062EFBCD6 /* PBXContainerItemProxy */ = {
-			isa = PBXContainerItemProxy;
-			containerPortal = 735E740484206B7C828F8058 /* Project object */;
-			proxyType = 1;
-			remoteGlobalIDString = D14AA3FD821F4EEFDE6122C1;
+			remoteGlobalIDString = 19489DC0EEEA7194E0AD09C6;
 			remoteInfo = STLViewer;
 		};
-		FC93E0BD36A459DDB4B78155 /* PBXContainerItemProxy */ = {
+		A2408DC24A7C3C908AF0F799 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
-			containerPortal = 735E740484206B7C828F8058 /* Project object */;
+			containerPortal = 3BA4B7B1D70B3D734F131F99 /* Project object */;
 			proxyType = 1;
-			remoteGlobalIDString = D14AA3FD821F4EEFDE6122C1;
+			remoteGlobalIDString = FB6CE7E7935A720BBC9F2F54;
+			remoteInfo = STLViewerShare;
+		};
+		BF391CA90C2B5A614AAA7F76 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 3BA4B7B1D70B3D734F131F99 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 19489DC0EEEA7194E0AD09C6;
 			remoteInfo = STLViewer;
 		};
 /* End PBXContainerItemProxy section */
 
 /* Begin PBXCopyFilesBuildPhase section */
-		D0A48C3162C56117DEFBA27A /* Embed App Extensions */ = {
+		0C057F258A6679E3D13C486D /* Embed App Extensions */ = {
 			isa = PBXCopyFilesBuildPhase;
 			buildActionMask = 2147483647;
 			dstPath = "";
 			dstSubfolderSpec = 13;
 			files = (
-				15780B8A23D8756D060DB24A /* STLViewerShare.appex in Embed App Extensions */,
+				EF82FC177C9EDFB080F2F1C4 /* STLViewerShare.appex in Embed App Extensions */,
 			);
 			name = "Embed App Extensions";
 			runOnlyForDeploymentPostprocessing = 0;
@@ -89,168 +92,174 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
-		069C2764E3371E8772B329B7 /* Viewport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Viewport.swift; sourceTree = "<group>"; };
-		083899486D87C8B997F0FB42 /* ImportFileName.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImportFileName.swift; sourceTree = "<group>"; };
-		151DF04064176B3152F2C26A /* SlicingProfiles */ = {isa = PBXFileReference; includeInIndex = 1; path = SlicingProfiles; sourceTree = "<group>"; };
-		185B5C75D161E20810661E6D /* Samples */ = {isa = PBXFileReference; includeInIndex = 1; path = Samples; sourceTree = "<group>"; };
-		20B1176E30DF225F4D1F5EBB /* STLViewer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = STLViewer.app; sourceTree = BUILT_PRODUCTS_DIR; };
-		21691C508B096AB964628928 /* STLViewerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = STLViewerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		27F19E8D30C61DD2301804F8 /* SharedImport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedImport.swift; sourceTree = "<group>"; };
-		2E960D937A63B9349C910D77 /* GCode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GCode.swift; sourceTree = "<group>"; };
-		326A9C2B3DE076E829EDAC2D /* STLViewerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = STLViewerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
-		3B0D64E5A70D57626E0888BE /* PaintSelector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaintSelector.swift; sourceTree = "<group>"; };
-		3E66AD796B76E0DFF5532FD8 /* ViewerUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ViewerUITests.swift; sourceTree = "<group>"; };
-		501F7A914FA8E719DC8AF3DE /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
-		52520CAFC9C72A9ED12ED3F0 /* SharedFileReceiver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedFileReceiver.swift; sourceTree = "<group>"; };
-		5B301A43557E3FC5EC704CC8 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		5D8B1D9686FEDFBCE49B7A3D /* ModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ModelTests.swift; sourceTree = "<group>"; };
-		678EC0A6D4F2C0ADFED7BC56 /* STLViewerApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = STLViewerApp.swift; sourceTree = "<group>"; };
-		6E4A36E1A829A27F80018394 /* ViewerStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ViewerStoreTests.swift; sourceTree = "<group>"; };
-		7B06CB420F57A5DC4937814E /* Model.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>"; };
-		814E4D02D307A4DDE87C1DA2 /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
-		869CCFE63BBF5F9815CEBCEE /* LocalSlicer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalSlicer.swift; sourceTree = "<group>"; };
-		8CAB703DDC2C31AE7E47F3E0 /* SlicingLicenses */ = {isa = PBXFileReference; includeInIndex = 1; path = SlicingLicenses; sourceTree = "<group>"; };
-		954CA6F1294BC0AE0F536955 /* SlicingFixtures */ = {isa = PBXFileReference; includeInIndex = 1; name = SlicingFixtures; path = STLViewerTests/SlicingFixtures; sourceTree = "<group>"; };
-		AC1F9B137734E8F7FB221061 /* ThreeMF.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ThreeMF.swift; sourceTree = "<group>"; };
-		AEF5B98A780D5019ED68431C /* STLViewerShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = STLViewerShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
-		D27F8C7093A54C8D9D5D800B /* ShareViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
-		D2891BA8899288BA6D074DCB /* LocalSlicerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalSlicerTests.swift; sourceTree = "<group>"; };
-		D958E333F335991B682EA212 /* OBJReader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OBJReader.swift; sourceTree = "<group>"; };
-		E08240D6B39CE5C99281E359 /* SharedFileReceiverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedFileReceiverTests.swift; sourceTree = "<group>"; };
-		E5492A5EE03E7FDF1B574A5C /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
-		E63FCE4AC26E44B386E10A19 /* Archive.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Archive.swift; sourceTree = "<group>"; };
-		F2A934CADF81F0696A90F614 /* SlicingLicenseView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SlicingLicenseView.swift; sourceTree = "<group>"; };
+		0903F2EB46ECD9BA4CD59F54 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		112ADC16938070F3CCBF1F66 /* SharedFileReceiverTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedFileReceiverTests.swift; sourceTree = "<group>"; };
+		1510CB8610A70451B58488A4 /* OBJReader.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = OBJReader.swift; sourceTree = "<group>"; };
+		220856D9DD461084FCF96282 /* LocalSlicer.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalSlicer.swift; sourceTree = "<group>"; };
+		26A04EA217E34D5D38CE5A6E /* STLViewerUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = STLViewerUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		307DA721788C332E1A3FE386 /* ModelTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ModelTests.swift; sourceTree = "<group>"; };
+		40883DFC36BE5CE7C86F5A44 /* ImportFileName.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ImportFileName.swift; sourceTree = "<group>"; };
+		414209FEEC838AFDBD77CD58 /* STLViewer.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = STLViewer.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		445C6D911CE1D15736207C55 /* PaintSelector.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = PaintSelector.swift; sourceTree = "<group>"; };
+		457412F8F51E88BC1104C862 /* ShareViewController.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ShareViewController.swift; sourceTree = "<group>"; };
+		4942D2F6C88F79E409EDD442 /* STLViewerShare.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = STLViewerShare.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		5341DDDDFD39EDDD3F5AFFF1 /* LocalSlicerTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = LocalSlicerTests.swift; sourceTree = "<group>"; };
+		5406DA3C84B0F5F1830438F5 /* ViewerStoreTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ViewerStoreTests.swift; sourceTree = "<group>"; };
+		55297D338C9615FA9C212C3D /* BambuCloud.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BambuCloud.swift; sourceTree = "<group>"; };
+		61D276201CE649F5C2A77AF7 /* Viewport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Viewport.swift; sourceTree = "<group>"; };
+		68FF0B3FD47E57377B6CE281 /* STLViewerApp.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = STLViewerApp.swift; sourceTree = "<group>"; };
+		6DF75BE0E18C0DA2CAEEF98B /* Archive.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Archive.swift; sourceTree = "<group>"; };
+		7862B3443A16880966D414CC /* Foundation.framework */ = {isa = PBXFileReference; lastKnownFileType = wrapper.framework; name = Foundation.framework; path = Platforms/iPhoneOS.platform/Developer/SDKs/iPhoneOS26.0.sdk/System/Library/Frameworks/Foundation.framework; sourceTree = DEVELOPER_DIR; };
+		7A1C957584E722DA127B12AB /* GCode.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = GCode.swift; sourceTree = "<group>"; };
+		85F67C16BE6DCCF10510BFB6 /* SlicingLicenseView.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SlicingLicenseView.swift; sourceTree = "<group>"; };
+		86492DCF55BF4CFFFE149C60 /* SharedFileReceiver.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedFileReceiver.swift; sourceTree = "<group>"; };
+		887AFEFB1DAFED4B726181F3 /* BambuCloudTests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = BambuCloudTests.swift; sourceTree = "<group>"; };
+		8F2C3B08FF3D1E6E13319FEB /* SlicingLicenses */ = {isa = PBXFileReference; includeInIndex = 1; path = SlicingLicenses; sourceTree = "<group>"; };
+		9020EA8F470DE40E8770470F /* SlicerSettings.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SlicerSettings.swift; sourceTree = "<group>"; };
+		9B9DC1BAD8D44D75B414B411 /* Model.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = Model.swift; sourceTree = "<group>"; };
+		9D301DEA2CBB3CC0CCFEFC96 /* SlicingFixtures */ = {isa = PBXFileReference; includeInIndex = 1; name = SlicingFixtures; path = STLViewerTests/SlicingFixtures; sourceTree = "<group>"; };
+		9E568F89E0A615ED47BDF161 /* SlicingProfiles */ = {isa = PBXFileReference; includeInIndex = 1; path = SlicingProfiles; sourceTree = "<group>"; };
+		BBBB85D258E8CEAA0190F7E6 /* Samples */ = {isa = PBXFileReference; includeInIndex = 1; path = Samples; sourceTree = "<group>"; };
+		BDE2EEE7C7445DA319D61BE5 /* Assets.xcassets */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		CFA7FC1DD277D99288A51978 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; includeInIndex = 1; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		DF5CF91C63709D1981B96F96 /* SharedImport.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = SharedImport.swift; sourceTree = "<group>"; };
+		E6703A05B62E9AD7524FF75A /* ThreeMF.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ThreeMF.swift; sourceTree = "<group>"; };
+		EFEEB33F6EF3346F75D502FF /* ViewerUITests.swift */ = {isa = PBXFileReference; includeInIndex = 1; lastKnownFileType = sourcecode.swift; path = ViewerUITests.swift; sourceTree = "<group>"; };
+		FF5081E86780825BA287ACDE /* STLViewerTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = STLViewerTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
-		44468631BE22C09B72169BE4 /* Frameworks */ = {
+		18C1F65C50984FBDBC9E3E98 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				053D56ACBDC51894E000E894 /* Foundation.framework in Frameworks */,
+				EAD044E2B3151737DD2A0438 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		4BA5D3BB7251D76F42437EC5 /* Frameworks */ = {
+		93C386CBFA00F62E2A9BB743 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				7567A04719EF99C7B892D34D /* Foundation.framework in Frameworks */,
+				BE4747360B1D97086F632099 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		6C15B42BAB4CEEEBE9305688 /* Frameworks */ = {
+		B18B45CD98840CE485900B3C /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				FFD237E7AD199D78883D5844 /* Foundation.framework in Frameworks */,
+				DAEB92AC5C293584264A57A2 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		8C79DAB9A6688414F91ACF43 /* Frameworks */ = {
+		C440CE276F817ADF7F8DE9F1 /* Frameworks */ = {
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				1953AA03DFC8D6212BB280B7 /* Foundation.framework in Frameworks */,
+				F710412B57BB80AA5E763402 /* Foundation.framework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
-		3ABD2F47F73905DA4C3D1BFD /* STLViewerUITests */ = {
+		252E664CAD9E8BC8ED00B8E0 /* STLViewerUITests */ = {
 			isa = PBXGroup;
 			children = (
-				3E66AD796B76E0DFF5532FD8 /* ViewerUITests.swift */,
+				EFEEB33F6EF3346F75D502FF /* ViewerUITests.swift */,
 			);
 			name = STLViewerUITests;
 			path = STLViewerUITests;
 			sourceTree = "<group>";
 		};
-		45EDF5DA17ABE1673A8400CF /* iOS */ = {
+		33AEA88F8473B2227ACF0F6B /* Frameworks */ = {
 			isa = PBXGroup;
 			children = (
-				814E4D02D307A4DDE87C1DA2 /* Foundation.framework */,
-			);
-			name = iOS;
-			sourceTree = "<group>";
-		};
-		46D52898B88F51F20A02520D /* STLViewerShare */ = {
-			isa = PBXGroup;
-			children = (
-				D27F8C7093A54C8D9D5D800B /* ShareViewController.swift */,
-			);
-			name = STLViewerShare;
-			path = STLViewerShare;
-			sourceTree = "<group>";
-		};
-		49202621DE482FAB0A76C2B0 /* Frameworks */ = {
-			isa = PBXGroup;
-			children = (
-				45EDF5DA17ABE1673A8400CF /* iOS */,
+				3A99343500E7E4B3EE70E9CB /* iOS */,
 			);
 			name = Frameworks;
 			sourceTree = "<group>";
 		};
-		7064BB85F07618BF5C38AF47 /* STLViewerTests */ = {
+		3A99343500E7E4B3EE70E9CB /* iOS */ = {
 			isa = PBXGroup;
 			children = (
-				D2891BA8899288BA6D074DCB /* LocalSlicerTests.swift */,
-				5D8B1D9686FEDFBCE49B7A3D /* ModelTests.swift */,
-				E08240D6B39CE5C99281E359 /* SharedFileReceiverTests.swift */,
-				6E4A36E1A829A27F80018394 /* ViewerStoreTests.swift */,
+				7862B3443A16880966D414CC /* Foundation.framework */,
 			);
-			name = STLViewerTests;
-			path = STLViewerTests;
+			name = iOS;
 			sourceTree = "<group>";
 		};
-		BCBFB5F8A345BF98FA1AFBAF /* STLViewer */ = {
+		4386538B1E23085B46056516 /* STLViewer */ = {
 			isa = PBXGroup;
 			children = (
-				E63FCE4AC26E44B386E10A19 /* Archive.swift */,
-				2E960D937A63B9349C910D77 /* GCode.swift */,
-				083899486D87C8B997F0FB42 /* ImportFileName.swift */,
-				869CCFE63BBF5F9815CEBCEE /* LocalSlicer.swift */,
-				7B06CB420F57A5DC4937814E /* Model.swift */,
-				D958E333F335991B682EA212 /* OBJReader.swift */,
-				3B0D64E5A70D57626E0888BE /* PaintSelector.swift */,
-				678EC0A6D4F2C0ADFED7BC56 /* STLViewerApp.swift */,
-				52520CAFC9C72A9ED12ED3F0 /* SharedFileReceiver.swift */,
-				27F19E8D30C61DD2301804F8 /* SharedImport.swift */,
-				F2A934CADF81F0696A90F614 /* SlicingLicenseView.swift */,
-				AC1F9B137734E8F7FB221061 /* ThreeMF.swift */,
-				069C2764E3371E8772B329B7 /* Viewport.swift */,
-				501F7A914FA8E719DC8AF3DE /* Assets.xcassets */,
-				5B301A43557E3FC5EC704CC8 /* PrivacyInfo.xcprivacy */,
-				185B5C75D161E20810661E6D /* Samples */,
-				151DF04064176B3152F2C26A /* SlicingProfiles */,
-				8CAB703DDC2C31AE7E47F3E0 /* SlicingLicenses */,
-				E5492A5EE03E7FDF1B574A5C /* PrivacyInfo.xcprivacy */,
+				6DF75BE0E18C0DA2CAEEF98B /* Archive.swift */,
+				55297D338C9615FA9C212C3D /* BambuCloud.swift */,
+				7A1C957584E722DA127B12AB /* GCode.swift */,
+				40883DFC36BE5CE7C86F5A44 /* ImportFileName.swift */,
+				220856D9DD461084FCF96282 /* LocalSlicer.swift */,
+				9B9DC1BAD8D44D75B414B411 /* Model.swift */,
+				1510CB8610A70451B58488A4 /* OBJReader.swift */,
+				445C6D911CE1D15736207C55 /* PaintSelector.swift */,
+				68FF0B3FD47E57377B6CE281 /* STLViewerApp.swift */,
+				86492DCF55BF4CFFFE149C60 /* SharedFileReceiver.swift */,
+				DF5CF91C63709D1981B96F96 /* SharedImport.swift */,
+				9020EA8F470DE40E8770470F /* SlicerSettings.swift */,
+				85F67C16BE6DCCF10510BFB6 /* SlicingLicenseView.swift */,
+				E6703A05B62E9AD7524FF75A /* ThreeMF.swift */,
+				61D276201CE649F5C2A77AF7 /* Viewport.swift */,
+				BDE2EEE7C7445DA319D61BE5 /* Assets.xcassets */,
+				0903F2EB46ECD9BA4CD59F54 /* PrivacyInfo.xcprivacy */,
+				BBBB85D258E8CEAA0190F7E6 /* Samples */,
+				9E568F89E0A615ED47BDF161 /* SlicingProfiles */,
+				8F2C3B08FF3D1E6E13319FEB /* SlicingLicenses */,
+				CFA7FC1DD277D99288A51978 /* PrivacyInfo.xcprivacy */,
 			);
 			name = STLViewer;
 			path = STLViewer;
 			sourceTree = "<group>";
 		};
-		F4A317FB107C4385FE691EB5 = {
+		4D9CA3C4EADC61D1F43A724A /* STLViewerShare */ = {
 			isa = PBXGroup;
 			children = (
-				FE39F079A47F797CB6664536 /* Products */,
-				49202621DE482FAB0A76C2B0 /* Frameworks */,
-				BCBFB5F8A345BF98FA1AFBAF /* STLViewer */,
-				7064BB85F07618BF5C38AF47 /* STLViewerTests */,
-				954CA6F1294BC0AE0F536955 /* SlicingFixtures */,
-				46D52898B88F51F20A02520D /* STLViewerShare */,
-				3ABD2F47F73905DA4C3D1BFD /* STLViewerUITests */,
+				457412F8F51E88BC1104C862 /* ShareViewController.swift */,
+			);
+			name = STLViewerShare;
+			path = STLViewerShare;
+			sourceTree = "<group>";
+		};
+		6E8DF881B2363E2E48C99E85 /* STLViewerTests */ = {
+			isa = PBXGroup;
+			children = (
+				887AFEFB1DAFED4B726181F3 /* BambuCloudTests.swift */,
+				5341DDDDFD39EDDD3F5AFFF1 /* LocalSlicerTests.swift */,
+				307DA721788C332E1A3FE386 /* ModelTests.swift */,
+				112ADC16938070F3CCBF1F66 /* SharedFileReceiverTests.swift */,
+				5406DA3C84B0F5F1830438F5 /* ViewerStoreTests.swift */,
+			);
+			name = STLViewerTests;
+			path = STLViewerTests;
+			sourceTree = "<group>";
+		};
+		A3962139AD998419C49136F7 = {
+			isa = PBXGroup;
+			children = (
+				E193BA58C852AD237BB1CA32 /* Products */,
+				33AEA88F8473B2227ACF0F6B /* Frameworks */,
+				4386538B1E23085B46056516 /* STLViewer */,
+				6E8DF881B2363E2E48C99E85 /* STLViewerTests */,
+				9D301DEA2CBB3CC0CCFEFC96 /* SlicingFixtures */,
+				4D9CA3C4EADC61D1F43A724A /* STLViewerShare */,
+				252E664CAD9E8BC8ED00B8E0 /* STLViewerUITests */,
 			);
 			sourceTree = "<group>";
 		};
-		FE39F079A47F797CB6664536 /* Products */ = {
+		E193BA58C852AD237BB1CA32 /* Products */ = {
 			isa = PBXGroup;
 			children = (
-				20B1176E30DF225F4D1F5EBB /* STLViewer.app */,
-				21691C508B096AB964628928 /* STLViewerTests.xctest */,
-				AEF5B98A780D5019ED68431C /* STLViewerShare.appex */,
-				326A9C2B3DE076E829EDAC2D /* STLViewerUITests.xctest */,
+				414209FEEC838AFDBD77CD58 /* STLViewer.app */,
+				FF5081E86780825BA287ACDE /* STLViewerTests.xctest */,
+				4942D2F6C88F79E409EDD442 /* STLViewerShare.appex */,
+				26A04EA217E34D5D38CE5A6E /* STLViewerUITests.xctest */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -258,31 +267,68 @@
 /* End PBXGroup section */
 
 /* Begin PBXNativeTarget section */
-		10808B0C16EBD497D2CFD2C9 /* STLViewerUITests */ = {
+		19489DC0EEEA7194E0AD09C6 /* STLViewer */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 4607BC6F55CCD2B4D5E7FB3F /* Build configuration list for PBXNativeTarget "STLViewerUITests" */;
+			buildConfigurationList = 4B46A5ACF3EC8068DE87BF67 /* Build configuration list for PBXNativeTarget "STLViewer" */;
 			buildPhases = (
-				569207ADDF423A99EC29046B /* Sources */,
-				4BA5D3BB7251D76F42437EC5 /* Frameworks */,
-				290CC9B0CAAA249350655435 /* Resources */,
+				C001704811E9649C92EB1B50 /* Sources */,
+				C440CE276F817ADF7F8DE9F1 /* Frameworks */,
+				A0A39855B47D448263768030 /* Resources */,
+				0C057F258A6679E3D13C486D /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
-				37C847E480DD60FC7EEF65B5 /* PBXTargetDependency */,
+				B5F9EB7CD23DB91D4B6ACC5C /* PBXTargetDependency */,
+			);
+			name = STLViewer;
+			productName = STLViewer;
+			productReference = 414209FEEC838AFDBD77CD58 /* STLViewer.app */;
+			productType = "com.apple.product-type.application";
+		};
+		9B9A23E1D50A5A4E0105B7C4 /* STLViewerTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = CF339AB1AAE51CCAC22D9196 /* Build configuration list for PBXNativeTarget "STLViewerTests" */;
+			buildPhases = (
+				BD558C979031CA5917A80693 /* Sources */,
+				93C386CBFA00F62E2A9BB743 /* Frameworks */,
+				7B21D60A03D37EB5F6169445 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AC00007AAF5B9CF37636AC0E /* PBXTargetDependency */,
+			);
+			name = STLViewerTests;
+			productName = STLViewerTests;
+			productReference = FF5081E86780825BA287ACDE /* STLViewerTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+		D0CAFBDA919331F8010D3C79 /* STLViewerUITests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 111682459E19627EAC6C0182 /* Build configuration list for PBXNativeTarget "STLViewerUITests" */;
+			buildPhases = (
+				1DAB5972C1F237EE64C4AD32 /* Sources */,
+				18C1F65C50984FBDBC9E3E98 /* Frameworks */,
+				31D1BD42F3DB809DD0805C5F /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				22335F4C994290F87064A650 /* PBXTargetDependency */,
 			);
 			name = STLViewerUITests;
 			productName = STLViewerUITests;
-			productReference = 326A9C2B3DE076E829EDAC2D /* STLViewerUITests.xctest */;
+			productReference = 26A04EA217E34D5D38CE5A6E /* STLViewerUITests.xctest */;
 			productType = "com.apple.product-type.bundle.ui-testing";
 		};
-		A0807F485585489BCBDFFCC8 /* STLViewerShare */ = {
+		FB6CE7E7935A720BBC9F2F54 /* STLViewerShare */ = {
 			isa = PBXNativeTarget;
-			buildConfigurationList = 95C741D96D6084258389EA9F /* Build configuration list for PBXNativeTarget "STLViewerShare" */;
+			buildConfigurationList = 96F7D1A32AFB59B92ED6B7B8 /* Build configuration list for PBXNativeTarget "STLViewerShare" */;
 			buildPhases = (
-				82494F6280ED3BE1AF686679 /* Sources */,
-				8C79DAB9A6688414F91ACF43 /* Frameworks */,
-				76F86752E64B6E03E485FCCD /* Resources */,
+				E8D4A6A53E709B1FBEC3341B /* Sources */,
+				B18B45CD98840CE485900B3C /* Frameworks */,
+				AFE1D75A8599277FEB2F76B2 /* Resources */,
 			);
 			buildRules = (
 			);
@@ -290,56 +336,19 @@
 			);
 			name = STLViewerShare;
 			productName = STLViewerShare;
-			productReference = AEF5B98A780D5019ED68431C /* STLViewerShare.appex */;
+			productReference = 4942D2F6C88F79E409EDD442 /* STLViewerShare.appex */;
 			productType = "com.apple.product-type.app-extension";
-		};
-		D14AA3FD821F4EEFDE6122C1 /* STLViewer */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = 723768F98317FC1E21486E0B /* Build configuration list for PBXNativeTarget "STLViewer" */;
-			buildPhases = (
-				7794558AEF1E67A8ED0F787F /* Sources */,
-				44468631BE22C09B72169BE4 /* Frameworks */,
-				A4199B04CB1AFF722C712619 /* Resources */,
-				D0A48C3162C56117DEFBA27A /* Embed App Extensions */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				3C53579E0859DD952A7ED6A1 /* PBXTargetDependency */,
-			);
-			name = STLViewer;
-			productName = STLViewer;
-			productReference = 20B1176E30DF225F4D1F5EBB /* STLViewer.app */;
-			productType = "com.apple.product-type.application";
-		};
-		DCC46EF4FB24A30E3EA6EB4E /* STLViewerTests */ = {
-			isa = PBXNativeTarget;
-			buildConfigurationList = E006B28E80F554F9AEE0962C /* Build configuration list for PBXNativeTarget "STLViewerTests" */;
-			buildPhases = (
-				7115A419EBECC762E82434D3 /* Sources */,
-				6C15B42BAB4CEEEBE9305688 /* Frameworks */,
-				7032FEDEB0788A3B4AC8DDA3 /* Resources */,
-			);
-			buildRules = (
-			);
-			dependencies = (
-				542026D4585D5F7C00C06921 /* PBXTargetDependency */,
-			);
-			name = STLViewerTests;
-			productName = STLViewerTests;
-			productReference = 21691C508B096AB964628928 /* STLViewerTests.xctest */;
-			productType = "com.apple.product-type.bundle.unit-test";
 		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
-		735E740484206B7C828F8058 /* Project object */ = {
+		3BA4B7B1D70B3D734F131F99 /* Project object */ = {
 			isa = PBXProject;
 			attributes = {
 				LastSwiftUpdateCheck = 1600;
 				LastUpgradeCheck = 1600;
 			};
-			buildConfigurationList = A474626F6D24BC1971025A0B /* Build configuration list for PBXProject "STLViewer" */;
+			buildConfigurationList = 12D7106D38885E1ADB9A163C /* Build configuration list for PBXProject "STLViewer" */;
 			compatibilityVersion = "Xcode 3.2";
 			developmentRegion = de;
 			hasScannedForEncodings = 0;
@@ -347,203 +356,188 @@
 				de,
 				Base,
 			);
-			mainGroup = F4A317FB107C4385FE691EB5;
+			mainGroup = A3962139AD998419C49136F7;
 			minimizedProjectReferenceProxies = 0;
 			preferredProjectObjectVersion = 100;
-			productRefGroup = FE39F079A47F797CB6664536 /* Products */;
+			productRefGroup = E193BA58C852AD237BB1CA32 /* Products */;
 			projectDirPath = "";
 			projectRoot = "";
 			targets = (
-				D14AA3FD821F4EEFDE6122C1 /* STLViewer */,
-				DCC46EF4FB24A30E3EA6EB4E /* STLViewerTests */,
-				A0807F485585489BCBDFFCC8 /* STLViewerShare */,
-				10808B0C16EBD497D2CFD2C9 /* STLViewerUITests */,
+				19489DC0EEEA7194E0AD09C6 /* STLViewer */,
+				9B9A23E1D50A5A4E0105B7C4 /* STLViewerTests */,
+				FB6CE7E7935A720BBC9F2F54 /* STLViewerShare */,
+				D0CAFBDA919331F8010D3C79 /* STLViewerUITests */,
 			);
 		};
 /* End PBXProject section */
 
 /* Begin PBXResourcesBuildPhase section */
-		290CC9B0CAAA249350655435 /* Resources */ = {
+		31D1BD42F3DB809DD0805C5F /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		7032FEDEB0788A3B4AC8DDA3 /* Resources */ = {
+		7B21D60A03D37EB5F6169445 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				0B6E5FABFA8938ACCCD31BFB /* SlicingFixtures in Resources */,
+				F5DD5B4E0A5F5A84192F904A /* SlicingFixtures in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		76F86752E64B6E03E485FCCD /* Resources */ = {
+		A0A39855B47D448263768030 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				B53DDA4B66CDACAA125441F2 /* PrivacyInfo.xcprivacy in Resources */,
+				0DB8B365CAB714350CC78E86 /* Assets.xcassets in Resources */,
+				D6E62BE6CBBC9B0537EF2F8E /* PrivacyInfo.xcprivacy in Resources */,
+				371C1EBB146B440307852BE2 /* Samples in Resources */,
+				AF0AB131C78AD1DFC611083D /* SlicingProfiles in Resources */,
+				741DB149A65E02D59C8BA110 /* SlicingLicenses in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		A4199B04CB1AFF722C712619 /* Resources */ = {
+		AFE1D75A8599277FEB2F76B2 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				A0A5FDAB880647C752B95DAD /* Assets.xcassets in Resources */,
-				6929CAE033AC3C916DFABB99 /* PrivacyInfo.xcprivacy in Resources */,
-				17E5D11CDE38D4E055CE7991 /* Samples in Resources */,
-				EFDE537E9ED9A1DD210AA6A7 /* SlicingProfiles in Resources */,
-				C59D56C276C59E849BFA7905 /* SlicingLicenses in Resources */,
+				EE49A7E7107ACB901B5DFD54 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXResourcesBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
-		569207ADDF423A99EC29046B /* Sources */ = {
+		1DAB5972C1F237EE64C4AD32 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				FD3C0F34CFFA691DFC95B06E /* ViewerUITests.swift in Sources */,
+				73CC87B39F37DB0607737473 /* ViewerUITests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		7115A419EBECC762E82434D3 /* Sources */ = {
+		BD558C979031CA5917A80693 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				FA3165ABE668B2E93736686D /* LocalSlicerTests.swift in Sources */,
-				5722DB70B96C80E806CE658F /* ModelTests.swift in Sources */,
-				0E92DF607EAD3E2F4CB6C354 /* SharedFileReceiverTests.swift in Sources */,
-				0FE23A1B13EDB615FF1EF875 /* ViewerStoreTests.swift in Sources */,
+				16B728336C70ADF12F3C46F2 /* BambuCloudTests.swift in Sources */,
+				A55B43EE456FED5BE54E1884 /* LocalSlicerTests.swift in Sources */,
+				58A9E7E47711FFF31140FA42 /* ModelTests.swift in Sources */,
+				C2853911F7B368DE9B3D3BAB /* SharedFileReceiverTests.swift in Sources */,
+				47C1E969DF64E6B3972B29CB /* ViewerStoreTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		7794558AEF1E67A8ED0F787F /* Sources */ = {
+		C001704811E9649C92EB1B50 /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				6CFAC4F5CCBB1919A81D8500 /* Archive.swift in Sources */,
-				68C8E436DDFFFD4136B207AE /* GCode.swift in Sources */,
-				2A93624A710D2FB9FA3AE2A0 /* ImportFileName.swift in Sources */,
-				424C27F366F3C30DE09BDF42 /* LocalSlicer.swift in Sources */,
-				22D4A374D86A1813A065512C /* Model.swift in Sources */,
-				B283D2A9DB031DDF2AC2261C /* OBJReader.swift in Sources */,
-				09F043B08C95F242DBE60489 /* PaintSelector.swift in Sources */,
-				0522DF48C293D330B3BD2284 /* STLViewerApp.swift in Sources */,
-				9792DF40BB8CADEA1204CEA5 /* SharedFileReceiver.swift in Sources */,
-				EDA319B20ED9E74A3016A2FC /* SharedImport.swift in Sources */,
-				23E151129B521B082E102072 /* SlicingLicenseView.swift in Sources */,
-				AE3E228CF28569432E47116B /* ThreeMF.swift in Sources */,
-				B334D0331183DBD773B9A4E5 /* Viewport.swift in Sources */,
+				9BDF5DC4CF48050B5751AA99 /* Archive.swift in Sources */,
+				44A06E34088FDBB1B5B026AD /* BambuCloud.swift in Sources */,
+				8A4C9F236837BC240829519C /* GCode.swift in Sources */,
+				7B4F1CE87AF8230FE075E966 /* ImportFileName.swift in Sources */,
+				AA683FA7848BD4CDC8CE8637 /* LocalSlicer.swift in Sources */,
+				8263FB01B5D3C504AE2F31D4 /* Model.swift in Sources */,
+				3B5F31628538D338C376C703 /* OBJReader.swift in Sources */,
+				E87D18719A0ACE7468B360B8 /* PaintSelector.swift in Sources */,
+				613EC74FB02BDC7192A21FC5 /* STLViewerApp.swift in Sources */,
+				9205DF9810C8CE92C603C547 /* SharedFileReceiver.swift in Sources */,
+				2A6B8FD6E63C32D4CC3F5F2D /* SharedImport.swift in Sources */,
+				2ED1A9E7837FD2D426FE01AA /* SlicerSettings.swift in Sources */,
+				6519061865790DBDDCEBF124 /* SlicingLicenseView.swift in Sources */,
+				67BF9DF86D81C35810B96220 /* ThreeMF.swift in Sources */,
+				1B9519403C4DF0D032F579D8 /* Viewport.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
-		82494F6280ED3BE1AF686679 /* Sources */ = {
+		E8D4A6A53E709B1FBEC3341B /* Sources */ = {
 			isa = PBXSourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
-				64417EA94B9D14169E022BB8 /* ShareViewController.swift in Sources */,
-				AE2507E1A7955F84F02E4F59 /* Archive.swift in Sources */,
-				EEEA36D1132F21B87E65F513 /* GCode.swift in Sources */,
-				BF13FC840A49B3AD29C84751 /* ImportFileName.swift in Sources */,
-				BD02CCDA4A9EA60EF8F82359 /* Model.swift in Sources */,
-				9DD25898CE87491A9F7F915E /* OBJReader.swift in Sources */,
-				DF53C72B4144F506D748018A /* PaintSelector.swift in Sources */,
-				1CB69AD3E573EC2ECD15E512 /* SharedFileReceiver.swift in Sources */,
-				BD9F3718597958B33C429D45 /* SharedImport.swift in Sources */,
-				1FB0D311424636AB37CFF40B /* ThreeMF.swift in Sources */,
-				D38F529CB359F1AF5A6A1AC4 /* Viewport.swift in Sources */,
+				F2D33BA4885EA7E69E3FBDBE /* ShareViewController.swift in Sources */,
+				D0C61100CDD6E5DB5C10862E /* Archive.swift in Sources */,
+				6BACE154160C1905B19BEB96 /* GCode.swift in Sources */,
+				B122184BBFDBA6C4D930B5A5 /* ImportFileName.swift in Sources */,
+				C393DC9F00909E1CD5377AF0 /* Model.swift in Sources */,
+				2BA4A80C712AD1834B8BF586 /* OBJReader.swift in Sources */,
+				7EEB1E7627B4D5C7AE0A0973 /* PaintSelector.swift in Sources */,
+				379D48B419BA82D96326550A /* SharedFileReceiver.swift in Sources */,
+				9FBC7157889EF7206B8B5CC5 /* SharedImport.swift in Sources */,
+				7B60CF21B991FC6E8327F0E9 /* ThreeMF.swift in Sources */,
+				15E9DA64DDFE81079AF29105 /* Viewport.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
-		37C847E480DD60FC7EEF65B5 /* PBXTargetDependency */ = {
+		22335F4C994290F87064A650 /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = STLViewer;
-			target = D14AA3FD821F4EEFDE6122C1 /* STLViewer */;
-			targetProxy = DEFF15FAD18C286062EFBCD6 /* PBXContainerItemProxy */;
+			target = 19489DC0EEEA7194E0AD09C6 /* STLViewer */;
+			targetProxy = BF391CA90C2B5A614AAA7F76 /* PBXContainerItemProxy */;
 		};
-		3C53579E0859DD952A7ED6A1 /* PBXTargetDependency */ = {
+		AC00007AAF5B9CF37636AC0E /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			name = STLViewer;
+			target = 19489DC0EEEA7194E0AD09C6 /* STLViewer */;
+			targetProxy = 231C650B5D65591CB08F0A8D /* PBXContainerItemProxy */;
+		};
+		B5F9EB7CD23DB91D4B6ACC5C /* PBXTargetDependency */ = {
 			isa = PBXTargetDependency;
 			name = STLViewerShare;
-			target = A0807F485585489BCBDFFCC8 /* STLViewerShare */;
-			targetProxy = AE6DB45BBEA18F403A8A851F /* PBXContainerItemProxy */;
-		};
-		542026D4585D5F7C00C06921 /* PBXTargetDependency */ = {
-			isa = PBXTargetDependency;
-			name = STLViewer;
-			target = D14AA3FD821F4EEFDE6122C1 /* STLViewer */;
-			targetProxy = FC93E0BD36A459DDB4B78155 /* PBXContainerItemProxy */;
+			target = FB6CE7E7935A720BBC9F2F54 /* STLViewerShare */;
+			targetProxy = A2408DC24A7C3C908AF0F799 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
 /* Begin XCBuildConfiguration section */
-		09D470352ED24E06DF2898F4 /* Release */ = {
+		18C46326430979163895C894 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ALWAYS_SEARCH_USER_PATHS = NO;
-				CLANG_ANALYZER_NONNULL = YES;
-				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
-				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
-				CLANG_CXX_LIBRARY = "libc++";
-				CLANG_ENABLE_MODULES = YES;
-				CLANG_ENABLE_OBJC_ARC = YES;
-				CLANG_ENABLE_OBJC_WEAK = YES;
-				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
-				CLANG_WARN_BOOL_CONVERSION = YES;
-				CLANG_WARN_COMMA = YES;
-				CLANG_WARN_CONSTANT_CONVERSION = YES;
-				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
-				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
-				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
-				CLANG_WARN_EMPTY_BODY = YES;
-				CLANG_WARN_ENUM_CONVERSION = YES;
-				CLANG_WARN_INFINITE_RECURSION = YES;
-				CLANG_WARN_INT_CONVERSION = YES;
-				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
-				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
-				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
-				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
-				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
-				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
-				CLANG_WARN_STRICT_PROTOTYPES = YES;
-				CLANG_WARN_SUSPICIOUS_MOVE = YES;
-				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
-				CLANG_WARN_UNREACHABLE_CODE = YES;
-				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
-				COPY_PHASE_STRIP = NO;
-				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
-				ENABLE_NS_ASSERTIONS = NO;
-				ENABLE_STRICT_OBJC_MSGSEND = YES;
-				GCC_C_LANGUAGE_STANDARD = gnu11;
-				GCC_NO_COMMON_BLOCKS = YES;
-				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
-				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
-				GCC_WARN_UNDECLARED_SELECTOR = YES;
-				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
-				GCC_WARN_UNUSED_FUNCTION = YES;
-				GCC_WARN_UNUSED_VARIABLE = YES;
-				MTL_ENABLE_DEBUG_INFO = NO;
-				MTL_FAST_MATH = YES;
-				PRODUCT_NAME = "$(TARGET_NAME)";
-				SWIFT_COMPILATION_MODE = wholemodule;
-				SWIFT_OPTIMIZATION_LEVEL = "-O";
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 8;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = info.schreiber.stlviewer.tests;
+				SDKROOT = iphoneos;
 				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/STLViewer.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/STLViewer";
+			};
+			name = Debug;
+		};
+		595EEB07E9E8FA1DBC00AB3D /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CURRENT_PROJECT_VERSION = 8;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = info.schreiber.stlviewer.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = STLViewer;
+				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
-		215BDB13FEB43AC1650A9E9C /* Debug */ = {
+		6F9B9EE73657E235AA01C9FA /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = STLViewerShare/STLViewerShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = STLViewerShare/Info.plist;
@@ -563,30 +557,14 @@
 			};
 			name = Debug;
 		};
-		71D7DE7D733B08B51E404E55 /* Debug */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CURRENT_PROJECT_VERSION = 7;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = info.schreiber.stlviewer.uitests;
-				SDKROOT = iphoneos;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = STLViewer;
-			};
-			name = Debug;
-		};
-		7A5CC6F38229949ABD5AFC1A /* Release */ = {
+		706CA0EF71291CA90D93EBE1 /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				APPLICATION_EXTENSION_API_ONLY = YES;
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_ENTITLEMENTS = STLViewerShare/STLViewerShare.entitlements;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				INFOPLIST_FILE = STLViewerShare/Info.plist;
@@ -607,13 +585,112 @@
 			};
 			name = Release;
 		};
-		8542537D99963C4EFD48C882 /* Debug */ = {
+		7CF7DA83C75D9CAA701D8FD4 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CURRENT_PROJECT_VERSION = 8;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				MARKETING_VERSION = 1.0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = info.schreiber.stlviewer.uitests;
+				SDKROOT = iphoneos;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_TARGET_NAME = STLViewer;
+			};
+			name = Debug;
+		};
+		BBC230E91A1D51E7D36F6B0E /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = STLViewer/STLViewer.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 8;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = STLViewer/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "STL Viewer";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lz",
+					"\"$(PROJECT_DIR)/Slicing/Artifacts/$(PLATFORM_NAME)/libSTLViewerBambu.a\"",
+					"-lc++",
+					"-liconv",
+					"-framework",
+					ModelIO,
+					"-framework",
+					CoreText,
+					"-framework",
+					Accelerate,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = info.schreiber.stlviewer;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = STLViewer/Bridge.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		D7478DB05924352C1AD979DB /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CLANG_ENABLE_OBJC_WEAK = NO;
+				CODE_SIGN_ENTITLEMENTS = STLViewer/STLViewer.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 8;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = STLViewer/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = "STL Viewer";
+				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
+				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
+				MARKETING_VERSION = 1.0.1;
+				OTHER_LDFLAGS = (
+					"$(inherited)",
+					"-lz",
+					"\"$(PROJECT_DIR)/Slicing/Artifacts/$(PLATFORM_NAME)/libSTLViewerBambu.a\"",
+					"-lc++",
+					"-liconv",
+					"-framework",
+					ModelIO,
+					"-framework",
+					CoreText,
+					"-framework",
+					Accelerate,
+				);
+				PRODUCT_BUNDLE_IDENTIFIER = info.schreiber.stlviewer;
+				SDKROOT = iphoneos;
+				SWIFT_OBJC_BRIDGING_HEADER = STLViewer/Bridge.h;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = "1,2";
+				VALIDATE_PRODUCT = YES;
+			};
+			name = Release;
+		};
+		E7886F108829D6B5529799AF /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				BUNDLE_LOADER = "$(TEST_HOST)";
 				CLANG_ENABLE_OBJC_WEAK = NO;
 				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
+				CURRENT_PROJECT_VERSION = 8;
 				DEVELOPMENT_TEAM = "";
 				GENERATE_INFOPLIST_FILE = YES;
 				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
@@ -623,10 +700,11 @@
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = "1,2";
 				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/STLViewer.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/STLViewer";
+				VALIDATE_PRODUCT = YES;
 			};
-			name = Debug;
+			name = Release;
 		};
-		8F403936F90E414480699D81 /* Debug */ = {
+		FA940669E9DE240348E29B80 /* Debug */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ALWAYS_SEARCH_USER_PATHS = NO;
@@ -687,175 +765,109 @@
 			};
 			name = Debug;
 		};
-		943FABCA83188950F96EC948 /* Debug */ = {
+		FC9C3BC128A65D255EE25B2C /* Release */ = {
 			isa = XCBuildConfiguration;
 			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = STLViewer/STLViewer.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = STLViewer/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "STL Viewer";
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.0.1;
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-lz",
-					"\"$(PROJECT_DIR)/Slicing/Artifacts/$(PLATFORM_NAME)/libSTLViewerBambu.a\"",
-					"-lc++",
-					"-liconv",
-					"-framework",
-					ModelIO,
-					"-framework",
-					CoreText,
-					"-framework",
-					Accelerate,
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = info.schreiber.stlviewer;
-				SDKROOT = iphoneos;
-				SWIFT_OBJC_BRIDGING_HEADER = STLViewer/Bridge.h;
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ANALYZER_NONNULL = YES;
+				CLANG_ANALYZER_NUMBER_OBJECT_CONVERSION = YES_AGGRESSIVE;
+				CLANG_CXX_LANGUAGE_STANDARD = "gnu++14";
+				CLANG_CXX_LIBRARY = "libc++";
+				CLANG_ENABLE_MODULES = YES;
+				CLANG_ENABLE_OBJC_ARC = YES;
+				CLANG_ENABLE_OBJC_WEAK = YES;
+				CLANG_WARN_BLOCK_CAPTURE_AUTORELEASING = YES;
+				CLANG_WARN_BOOL_CONVERSION = YES;
+				CLANG_WARN_COMMA = YES;
+				CLANG_WARN_CONSTANT_CONVERSION = YES;
+				CLANG_WARN_DEPRECATED_OBJC_IMPLEMENTATIONS = YES;
+				CLANG_WARN_DIRECT_OBJC_ISA_USAGE = YES_ERROR;
+				CLANG_WARN_DOCUMENTATION_COMMENTS = YES;
+				CLANG_WARN_EMPTY_BODY = YES;
+				CLANG_WARN_ENUM_CONVERSION = YES;
+				CLANG_WARN_INFINITE_RECURSION = YES;
+				CLANG_WARN_INT_CONVERSION = YES;
+				CLANG_WARN_NON_LITERAL_NULL_CONVERSION = YES;
+				CLANG_WARN_OBJC_IMPLICIT_RETAIN_SELF = YES;
+				CLANG_WARN_OBJC_LITERAL_CONVERSION = YES;
+				CLANG_WARN_OBJC_ROOT_CLASS = YES_ERROR;
+				CLANG_WARN_QUOTED_INCLUDE_IN_FRAMEWORK_HEADER = YES;
+				CLANG_WARN_RANGE_LOOP_ANALYSIS = YES;
+				CLANG_WARN_STRICT_PROTOTYPES = YES;
+				CLANG_WARN_SUSPICIOUS_MOVE = YES;
+				CLANG_WARN_UNGUARDED_AVAILABILITY = YES_AGGRESSIVE;
+				CLANG_WARN_UNREACHABLE_CODE = YES;
+				CLANG_WARN__DUPLICATE_METHOD_MATCH = YES;
+				COPY_PHASE_STRIP = NO;
+				DEBUG_INFORMATION_FORMAT = "dwarf-with-dsym";
+				ENABLE_NS_ASSERTIONS = NO;
+				ENABLE_STRICT_OBJC_MSGSEND = YES;
+				GCC_C_LANGUAGE_STANDARD = gnu11;
+				GCC_NO_COMMON_BLOCKS = YES;
+				GCC_WARN_64_TO_32_BIT_CONVERSION = YES;
+				GCC_WARN_ABOUT_RETURN_TYPE = YES_ERROR;
+				GCC_WARN_UNDECLARED_SELECTOR = YES;
+				GCC_WARN_UNINITIALIZED_AUTOS = YES_AGGRESSIVE;
+				GCC_WARN_UNUSED_FUNCTION = YES;
+				GCC_WARN_UNUSED_VARIABLE = YES;
+				MTL_ENABLE_DEBUG_INFO = NO;
+				MTL_FAST_MATH = YES;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SWIFT_COMPILATION_MODE = wholemodule;
+				SWIFT_OPTIMIZATION_LEVEL = "-O";
 				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-			};
-			name = Debug;
-		};
-		A692BC8C570DF6CF64E4320E /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_ENTITLEMENTS = STLViewer/STLViewer.entitlements;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = YES;
-				INFOPLIST_FILE = STLViewer/Info.plist;
-				INFOPLIST_KEY_CFBundleDisplayName = "STL Viewer";
-				INFOPLIST_KEY_ITSAppUsesNonExemptEncryption = NO;
-				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
-				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
-				INFOPLIST_KEY_UISupportedInterfaceOrientations = "UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				LD_RUNPATH_SEARCH_PATHS = "$(inherited) @executable_path/Frameworks";
-				MARKETING_VERSION = 1.0.1;
-				OTHER_LDFLAGS = (
-					"$(inherited)",
-					"-lz",
-					"\"$(PROJECT_DIR)/Slicing/Artifacts/$(PLATFORM_NAME)/libSTLViewerBambu.a\"",
-					"-lc++",
-					"-liconv",
-					"-framework",
-					ModelIO,
-					"-framework",
-					CoreText,
-					"-framework",
-					Accelerate,
-				);
-				PRODUCT_BUNDLE_IDENTIFIER = info.schreiber.stlviewer;
-				SDKROOT = iphoneos;
-				SWIFT_OBJC_BRIDGING_HEADER = STLViewer/Bridge.h;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		A696315B42855FF6B96B59CC /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				BUNDLE_LOADER = "$(TEST_HOST)";
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CODE_SIGN_STYLE = Automatic;
-				CURRENT_PROJECT_VERSION = 7;
-				DEVELOPMENT_TEAM = "";
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = info.schreiber.stlviewer.tests;
-				SDKROOT = iphoneos;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/STLViewer.app/$(BUNDLE_EXECUTABLE_FOLDER_PATH)/STLViewer";
-				VALIDATE_PRODUCT = YES;
-			};
-			name = Release;
-		};
-		E6778EA462016B0E3123B0BE /* Release */ = {
-			isa = XCBuildConfiguration;
-			buildSettings = {
-				CLANG_ENABLE_OBJC_WEAK = NO;
-				CURRENT_PROJECT_VERSION = 7;
-				GENERATE_INFOPLIST_FILE = YES;
-				IPHONEOS_DEPLOYMENT_TARGET = 17.0;
-				MARKETING_VERSION = 1.0.1;
-				PRODUCT_BUNDLE_IDENTIFIER = info.schreiber.stlviewer.uitests;
-				SDKROOT = iphoneos;
-				SWIFT_VERSION = 5.0;
-				TARGETED_DEVICE_FAMILY = "1,2";
-				TEST_TARGET_NAME = STLViewer;
-				VALIDATE_PRODUCT = YES;
 			};
 			name = Release;
 		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
-		4607BC6F55CCD2B4D5E7FB3F /* Build configuration list for PBXNativeTarget "STLViewerUITests" */ = {
+		111682459E19627EAC6C0182 /* Build configuration list for PBXNativeTarget "STLViewerUITests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				E6778EA462016B0E3123B0BE /* Release */,
-				71D7DE7D733B08B51E404E55 /* Debug */,
+				595EEB07E9E8FA1DBC00AB3D /* Release */,
+				7CF7DA83C75D9CAA701D8FD4 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		723768F98317FC1E21486E0B /* Build configuration list for PBXNativeTarget "STLViewer" */ = {
+		12D7106D38885E1ADB9A163C /* Build configuration list for PBXProject "STLViewer" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				A692BC8C570DF6CF64E4320E /* Release */,
-				943FABCA83188950F96EC948 /* Debug */,
+				FA940669E9DE240348E29B80 /* Debug */,
+				FC9C3BC128A65D255EE25B2C /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		95C741D96D6084258389EA9F /* Build configuration list for PBXNativeTarget "STLViewerShare" */ = {
+		4B46A5ACF3EC8068DE87BF67 /* Build configuration list for PBXNativeTarget "STLViewer" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				7A5CC6F38229949ABD5AFC1A /* Release */,
-				215BDB13FEB43AC1650A9E9C /* Debug */,
+				D7478DB05924352C1AD979DB /* Release */,
+				BBC230E91A1D51E7D36F6B0E /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		A474626F6D24BC1971025A0B /* Build configuration list for PBXProject "STLViewer" */ = {
+		96F7D1A32AFB59B92ED6B7B8 /* Build configuration list for PBXNativeTarget "STLViewerShare" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				8F403936F90E414480699D81 /* Debug */,
-				09D470352ED24E06DF2898F4 /* Release */,
+				706CA0EF71291CA90D93EBE1 /* Release */,
+				6F9B9EE73657E235AA01C9FA /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
-		E006B28E80F554F9AEE0962C /* Build configuration list for PBXNativeTarget "STLViewerTests" */ = {
+		CF339AB1AAE51CCAC22D9196 /* Build configuration list for PBXNativeTarget "STLViewerTests" */ = {
 			isa = XCConfigurationList;
 			buildConfigurations = (
-				A696315B42855FF6B96B59CC /* Release */,
-				8542537D99963C4EFD48C882 /* Debug */,
+				E7886F108829D6B5529799AF /* Release */,
+				18C46326430979163895C894 /* Debug */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
 /* End XCConfigurationList section */
 	};
-	rootObject = 735E740484206B7C828F8058 /* Project object */;
+	rootObject = 3BA4B7B1D70B3D734F131F99 /* Project object */;
 }

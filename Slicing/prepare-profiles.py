@@ -28,3 +28,17 @@ for p in sorted((source/'machine').glob('*.json')):
  catalog.append({'id':id,'name':name,'material':f,'process':process})
 (out/'catalog.json').write_text(json.dumps(catalog,ensure_ascii=False,indent=2)+'\n')
 print('Resolved fallback profiles:',len(catalog))
+
+# Labels/help come from the same pinned upstream revision as the engine.
+import ast
+translations={};key=None;value='';kind=None
+for line in (upstream_source(root)/'bbl/i18n/de/BambuStudio_de.po').read_text().splitlines()+['']:
+ if line.startswith('msgid '):
+  if key and value:translations[key]=value
+  key=ast.literal_eval(line[6:]);value='';kind='key'
+ elif line.startswith('msgstr '):value=ast.literal_eval(line[7:]);kind='value'
+ elif line.startswith('"'):
+  if kind=='key':key+=ast.literal_eval(line)
+  elif kind=='value':value+=ast.literal_eval(line)
+ elif not line and key and value:translations[key]=value
+(out/'de.json').write_text(json.dumps(translations,ensure_ascii=False))

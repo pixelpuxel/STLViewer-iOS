@@ -1,0 +1,86 @@
+solid QA
+facet normal 0 0 0
+outer loop
+vertex -13 -7 25
+vertex 7 3 25
+vertex 7 -7 25
+endloop
+endfacet
+facet normal 0 0 0
+outer loop
+vertex -13 -7 25
+vertex -13 3 25
+vertex 7 3 25
+endloop
+endfacet
+facet normal 0 0 0
+outer loop
+vertex -13 -7 27
+vertex 7 -7 27
+vertex 7 3 27
+endloop
+endfacet
+facet normal 0 0 0
+outer loop
+vertex -13 -7 27
+vertex 7 3 27
+vertex -13 3 27
+endloop
+endfacet
+facet normal 0 0 0
+outer loop
+vertex -13 -7 25
+vertex 7 -7 25
+vertex 7 -7 27
+endloop
+endfacet
+facet normal 0 0 0
+outer loop
+vertex -13 -7 25
+vertex 7 -7 27
+vertex -13 -7 27
+endloop
+endfacet
+facet normal 0 0 0
+outer loop
+vertex 7 -7 25
+vertex 7 3 25
+vertex 7 3 27
+endloop
+endfacet
+facet normal 0 0 0
+outer loop
+vertex 7 -7 25
+vertex 7 3 27
+vertex 7 -7 27
+endloop
+endfacet
+facet normal 0 0 0
+outer loop
+vertex 7 3 25
+vertex -13 3 25
+vertex -13 3 27
+endloop
+endfacet
+facet normal 0 0 0
+outer loop
+vertex 7 3 25
+vertex -13 3 27
+vertex 7 3 27
+endloop
+endfacet
+facet normal 0 0 0
+outer loop
+vertex -13 3 25
+vertex -13 -7 25
+vertex -13 -7 27
+endloop
+endfacet
+facet normal 0 0 0
+outer loop
+vertex -13 3 25
+vertex -13 -7 27
+vertex -13 3 27
+endloop
+endfacet
+endsolid QA

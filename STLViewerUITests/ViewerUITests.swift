@@ -2,7 +2,7 @@ import XCTest
 import UIKit
 final class ViewerUITests:XCTestCase {
     private func reveal(_ element:XCUIElement,in app:XCUIApplication) {
-        let scroll=app.scrollViews.firstMatch
+        let scroll=app.collectionViews.firstMatch.exists ? app.collectionViews.firstMatch:app.scrollViews.firstMatch
         for _ in 0..<12 {
             if element.isHittable {return}
             let above=element.exists && element.frame.midY<scroll.frame.minY
@@ -11,23 +11,72 @@ final class ViewerUITests:XCTestCase {
             start.press(forDuration:0.1,thenDragTo:end,withVelocity:.slow,thenHoldForDuration:0.2)
         }
     }
+    func testSTLOBJSlicingSettingsAndCloudPage() {
+        continueAfterFailure=false
+        let app=XCUIApplication();app.launch()
+        app.buttons["Einstellungen"].tap()
+        app.buttons["Slicer-Einstellungen"].tap()
+        let picker=app.buttons.matching(NSPredicate(format:"label CONTAINS %@","Referenzprofil")).firstMatch
+        XCTAssertTrue(picker.waitForExistence(timeout:20));picker.tap()
+        app.buttons["Bambu Lab H2C 0.4 nozzle"].tap()
+        let makeDefault=app.buttons["Als Standard für STL/OBJ verwenden"]
+        XCTAssertTrue(makeDefault.waitForExistence(timeout:15));makeDefault.tap()
+        let search=app.textFields["slicerSearch"]
+        search.tap();search.typeText("layer_height")
+        let height=app.buttons["slicerOption.layer_height"]
+        XCTAssertTrue(height.waitForExistence(timeout:15));height.tap()
+        let editor=app.textViews["slicerOptionValue"]
+        XCTAssertTrue(editor.waitForExistence(timeout:10));editor.tap()
+        editor.press(forDuration:1.2)
+        if app.menuItems["Alles auswählen"].exists {app.menuItems["Alles auswählen"].tap();editor.typeText("0.1")}
+        else {let old=editor.value as? String ?? "";editor.typeText(String(repeating:XCUIKeyboardKey.delete.rawValue,count:old.count)+"0.1")}
+        let save=app.buttons["saveSlicerOption"]
+        if !save.isHittable {app.swipeUp()};save.tap()
+        XCTAssertTrue(editor.waitForNonExistence(timeout:10),app.debugDescription)
+        let cancelSearch=app.buttons.matching(NSPredicate(format:"label CONTAINS[c] %@ OR label CONTAINS[c] %@","abbrechen","cancel")).firstMatch
+        if cancelSearch.exists {cancelSearch.tap()}
+        XCTAssertTrue(makeDefault.waitForExistence(timeout:10),app.debugDescription)
+        let settingsProof=XCTAttachment(screenshot:app.screenshot());settingsProof.name="Slicer-Einstellungen-gespeichert";settingsProof.lifetime = .keepAlways;add(settingsProof)
+        app.navigationBars.buttons.element(boundBy:0).tap()
+        app.buttons["Bambu-Konto & Drucker"].tap()
+        XCTAssertTrue(app.textFields["Bambu-E-Mail"].waitForExistence(timeout:10))
+        let cloud=XCTAttachment(screenshot:app.screenshot());cloud.name="Bambu-Konto-Anmeldung";cloud.lifetime = .keepAlways;add(cloud)
+        app.navigationBars.buttons.element(boundBy:0).tap();app.buttons["Fertig"].tap()
+        for (name,ext) in [("STL-Slicing-Test","stl"),("OBJ-Slicing-Test","obj")] {
+            app.terminate();app.launch()
+            let file=app.buttons["recentFile.\(name).\(ext)"]
+            XCTAssertTrue(file.waitForExistence(timeout:15));reveal(file,in:app);file.tap()
+            let open=app.buttons["openSlicer"]
+            XCTAssertTrue(open.waitForExistence(timeout:15));reveal(open,in:app)
+            let buttonProof=XCTAttachment(screenshot:app.screenshot());buttonProof.name="\(ext)-Slicing-Button";buttonProof.lifetime = .keepAlways;add(buttonProof)
+            open.tap()
+            XCTAssertTrue(app.navigationBars["Modell lokal slicen"].waitForExistence(timeout:15))
+            let slice=app.buttons["Lokal slicen"]
+            XCTAssertTrue(slice.waitForExistence(timeout:20));reveal(slice,in:app)
+            let config=XCTAttachment(screenshot:app.screenshot());config.name="\(ext)-Slicing-Einstellungen";config.lifetime = .keepAlways;add(config)
+            slice.tap()
+            XCTAssertTrue(app.navigationBars["Modell lokal slicen"].waitForNonExistence(timeout:120),app.debugDescription)
+            XCTAssertTrue(app.staticTexts["G-CODE"].waitForExistence(timeout:20))
+            let output=XCTAttachment(screenshot:app.screenshot());output.name="\(ext)-Geslicter-Druckpfad";output.lifetime = .keepAlways;add(output)
+        }
+    }
     func testRealOnDeviceSlicingAndSavedPreview() {
         continueAfterFailure=false
         let app=XCUIApplication();app.launch()
         let source=app.buttons.matching(NSPredicate(format:"label CONTAINS %@ AND NOT label CONTAINS %@","Stuetzen-Slicing-Test","-Platte-")).firstMatch
         XCTAssertTrue(source.waitForExistence(timeout:15));source.tap()
         XCTAssertTrue(app.otherElements["viewport"].waitForExistence(timeout:20))
-        let open=app.buttons["3MF lokal slicen"]
+        let open=app.buttons["openSlicer"]
         for _ in 0..<4 {if open.isHittable {break};app.scrollViews.firstMatch.swipeUp()}
         XCTAssertTrue(open.isHittable);open.tap()
-        XCTAssertTrue(app.navigationBars["3MF lokal slicen"].waitForExistence(timeout:15),app.debugDescription)
+        XCTAssertTrue(app.navigationBars["Modell lokal slicen"].waitForExistence(timeout:15),app.debugDescription)
         let slice=app.buttons["Lokal slicen"]
         for _ in 0..<4 {if slice.isHittable {break};app.swipeUp()}
         XCTAssertTrue(slice.waitForExistence(timeout:15))
         if !slice.isHittable {app.swipeUp()}
         let configuration=XCTAttachment(screenshot:app.screenshot());configuration.name="Lokales-Slicing-Konfiguration";configuration.lifetime = .keepAlways;add(configuration)
         slice.tap()
-        XCTAssertTrue(app.navigationBars["3MF lokal slicen"].waitForNonExistence(timeout:120),app.debugDescription)
+        XCTAssertTrue(app.navigationBars["Modell lokal slicen"].waitForNonExistence(timeout:120),app.debugDescription)
         let name="Stuetzen-Slicing-Test-Platte-1"
         XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout:20))
         XCTAssertTrue(app.staticTexts["G-CODE"].exists)

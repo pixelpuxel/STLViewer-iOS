@@ -40,3 +40,15 @@ with zipfile.ZipFile(folder/'Mehrplatten-Slicing-Test.3mf','w',zipfile.ZIP_DEFLA
  z.writestr('3D/3dmodel.model',model2)
  z.writestr('Metadata/project_settings.config',json.dumps(profile2))
  z.writestr('Metadata/model_settings.config',settings)
+
+# Deliberately offset raw geometry: placement must preserve dimensions, not the offset.
+points=box(-13,-7,25,20,10,2)
+obj='\n'.join('v '+' '.join(str(v) for v in point) for point in points)+'\n'
+obj+='\n'.join('f '+' '.join(str(i+1) for i in triangle) for triangle in triangles)+'\n'
+(folder/'OBJ-Slicing-Test.obj').write_text(obj)
+lines=['solid QA']
+for triangle in triangles:
+ lines+=['facet normal 0 0 0','outer loop']+['vertex '+' '.join(str(v) for v in points[i]) for i in triangle]+['endloop','endfacet']
+lines+=['endsolid QA']
+(folder/'STL-Slicing-Test.stl').write_text('\n'.join(lines))
+with zipfile.ZipFile(folder/'OBJ-Slicing-Test.zip','w',zipfile.ZIP_DEFLATED) as z:z.writestr('Modell/Geometrie.obj',obj)

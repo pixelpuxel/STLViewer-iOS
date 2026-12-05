@@ -2,6 +2,41 @@ import XCTest
 @testable import STLViewer
 
 final class LocalSlicerTests:XCTestCase {
+    @MainActor func testSTLOBJAndZIPCreatePlacedToolpathsWithoutChangingOriginals() async throws {
+        let overrides=["machine_start_gcode":"G90\nM83\n","machine_end_gcode":"M400\n","brim_width":"0","skirt_loops":"0","enable_prime_tower":"0"]
+        for (name,ext) in [("STL-Slicing-Test","stl"),("OBJ-Slicing-Test","obj"),("OBJ-Slicing-Test","zip")] {
+            let source=try XCTUnwrap(Bundle(for:Self.self).url(forResource:name,withExtension:ext,subdirectory:"SlicingFixtures"))
+            let original=try Data(contentsOf:source)
+            let slicer=LocalSlicer();defer {slicer.cleanup()}
+            await slicer.inspect(source);XCTAssertNil(slicer.error);XCTAssertEqual(slicer.project?.hasProfile,false)
+            let output=try await slicer.slice(source,profile:"bambu-lab-x1-carbon-0-4-nozzle",plate:0,overrides:overrides)
+            let model=try ModelLoader.load(url:output)
+            XCTAssertGreaterThan(model.layers,5)
+            XCTAssertGreaterThan(model.bounds.0.x,100);XCTAssertLessThan(model.bounds.1.x,145)
+            XCTAssertLessThan(model.bounds.1.z,3)
+            XCTAssertEqual(try Data(contentsOf:source),original)
+        }
+    }
+    @MainActor func testLayerHeightOverrideChangesActualSlicingAndInvalidSettingFails() async throws {
+        let source=try XCTUnwrap(Bundle(for:Self.self).url(forResource:"STL-Slicing-Test",withExtension:"stl",subdirectory:"SlicingFixtures"))
+        let slicer=LocalSlicer();defer {slicer.cleanup()}
+        await slicer.inspect(source)
+        let profile="bambu-lab-x1-carbon-0-4-nozzle"
+        let normal=try await slicer.slice(source,profile:profile,plate:0,overrides:["layer_height":"0.2"])
+        let normalLayers=try ModelLoader.load(url:normal).layers
+        let fine=try await slicer.slice(source,profile:profile,plate:0,overrides:["layer_height":"0.1"])
+        XCTAssertGreaterThan(try ModelLoader.load(url:fine).layers,normalLayers)
+        do {_ = try await slicer.slice(source,profile:profile,plate:0,overrides:["layer_height":"-2"]);XCTFail("Invalid layer height must never produce a completed job.")} catch {XCTAssertFalse(error is CancellationError)}
+    }
+    func testNativeSettingsCatalogContainsEffectiveProfileValues() async throws {
+        let defaults=try await SlicerConfiguration.load(source:nil,profile:"",plate:0)
+        XCTAssertGreaterThan(defaults.count,400)
+        let options=try await SlicerConfiguration.load(source:nil,profile:"bambu-lab-x1-carbon-0-4-nozzle",plate:0)
+        XCTAssertGreaterThan(options.count,400)
+        XCTAssertEqual(options.first(where:{$0.key=="nozzle_diameter"})?.value,"0.4")
+        XCTAssertTrue(options.contains(where:{$0.key=="layer_height" && $0.editable}))
+        XCTAssertEqual(options.first(where:{$0.key=="post_process"})?.editable,false)
+    }
     @MainActor func testRealLocalEngineCreatesGCodeAndKeepsSource() async throws {
         let source=try XCTUnwrap(Bundle(for:Self.self).url(forResource:"Slicing-Test",withExtension:"3mf",subdirectory:"SlicingFixtures"))
         let original=try Data(contentsOf:source)

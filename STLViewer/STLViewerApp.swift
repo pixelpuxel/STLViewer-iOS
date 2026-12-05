@@ -127,6 +127,7 @@ import UniformTypeIdentifiers
         generatedGCode=target;model=loaded;plate="Lokal geslict";layer=Double(loaded.layers);showSupports=true
     }
     var plates:[String] {original?.plates ?? []}
+    var canSlice:Bool {source != nil && ["STL","OBJ","3MF"].contains(original?.format ?? "")}
     func demo() {if let url=Bundle.main.url(forResource:"Cyber-Knoten",withExtension:"obj",subdirectory:"Samples") {open([url],persist:false)}}
 }
 
@@ -134,6 +135,7 @@ private struct SlicePresentation:Identifiable {let url:URL;var id:URL {url}}
 
 struct ContentView:View {
     @StateObject private var store=ViewerStore()
+    @StateObject private var preferences=SlicerPreferences()
     @Environment(\.horizontalSizeClass) private var size
     @Environment(\.scenePhase) private var scenePhase
     @State private var importer=false
@@ -144,6 +146,7 @@ struct ContentView:View {
     @State private var wireframe=false
     @State private var light=false
     @State private var info=false
+    @State private var settings=false
     @State private var fullScreen=false
     @State private var tint=Color(red:0.19,green:0.86,blue:0.77)
     @State private var reset=0
@@ -155,10 +158,10 @@ struct ContentView:View {
             VStack(spacing:0) {
                 if !fullScreen {header}
                 if wide {
-                    HStack(spacing:0) {workspace;Divider().overlay(.white.opacity(0.1));if !fullScreen {ScrollView {tools.padding(22)}.frame(width:290).background(Color.white.opacity(0.025))}}
+                    HStack(spacing:0) {workspace;Divider().overlay(.white.opacity(0.1));if !fullScreen {VStack(spacing:0) {sliceButton.padding(.horizontal,22).padding(.top,12);ScrollView {tools.padding(22)}}.frame(width:290).background(Color.white.opacity(0.025))}}
                 } else {
                     workspace
-                    if !fullScreen {ScrollView {tools.padding(18)}.frame(maxHeight:store.model == nil ? 220:245).background(Color.white.opacity(0.025))}
+                    if !fullScreen {VStack(spacing:0) {sliceButton.padding(.horizontal,18).padding(.vertical,8);ScrollView {tools.padding(18)}.frame(maxHeight:store.model == nil ? 220:245)}.background(Color.white.opacity(0.025))}
                 }
             }
             .background(Color(red:0.035,green:0.055,blue:0.075)).foregroundStyle(.white)
@@ -172,17 +175,20 @@ struct ContentView:View {
         .sheet(item:$slicePresentation) {presentation in
             SlicingSheet(source:presentation.url) {output in try await store.acceptSlice(output,from:presentation.url)}
         }
+        .sheet(isPresented:$settings) {AppSettingsView()}
         .onOpenURL {store.handleOpenURL($0)}
         .onChange(of:scenePhase) {_,phase in if phase == .active {store.receiveShared()}}
         .alert("Datei konnte nicht verarbeitet werden",isPresented:Binding(get:{store.error != nil},set:{if !$0 {store.error=nil}})) {Button("OK") {store.error=nil}} message:{Text(store.error ?? "")}
         .sheet(isPresented:$info) {NavigationStack {ScrollView {VStack(alignment:.leading,spacing:20) {Text("Deine Modelle. Deine Bühne.").font(.largeTitle.bold());Text("STL Viewer öffnet STL, OBJ mit MTL- oder Vertexfarben, 3MF-Projekte und G-Code. Wähle OBJ, MTL und Bilder gemeinsam aus oder öffne ein vollständiges OBJ-ZIP. Dateien bleiben auf deinem Gerät.");Text("Bedienung").font(.title2.bold());Text("Ein Finger oder Apple Pencil: drehen. Zwei Finger: verschieben. Pinch: zoomen. Die Ansichtstasten richten die Kamera neu aus.");NavigationLink("Lizenzen und Quellcode") {SlicingLicenseView()};Text("3MF & Bambu").font(.title2.bold());Text("Unterstützt Komponenten, Transformationen, Standardfarben, Filamentzuordnungen und rekursiv unterteilte bemalte Dreiecke. OBJ-ZIPs unterstützen MTL-Materialfarben und UV-Bildtexturen. Bildtexturen in 3MF werden mit Ersatzfarbe und Hinweis dargestellt. Enthaltene Druckplatten lassen sich als G-Code öffnen. G-Code wird nur angezeigt und nie ausgeführt.");Text("STL enthält keine standardisierten Farben; die Modellfarbe lässt sich frei wählen. Maße bei STL/OBJ werden als Millimeter interpretiert.");Link("Datenschutzerklärung",destination:URL(string:"https://pixelpuxel.github.io/STLViewer-Support/datenschutz.html")!);Link("Support und Dateiformate",destination:URL(string:"https://pixelpuxel.github.io/STLViewer-Support/support.html")!);Link("Kontakt: stlviewer@post.schreiber.info",destination:URL(string:"mailto:stlviewer@post.schreiber.info")!)}.padding(24)}.navigationTitle("STL Viewer").toolbar {Button("Fertig") {info=false}}}.preferredColorScheme(.dark)}
         .task {store.receiveShared();if ProcessInfo.processInfo.arguments.contains("--demo") {store.demo()}}
+        .environmentObject(preferences)
     }
     private var header:some View {
         HStack(spacing:12) {
             Image("Brand").resizable().scaledToFit().frame(width:42,height:42).clipShape(RoundedRectangle(cornerRadius:12)).accessibilityHidden(true)
             VStack(alignment:.leading,spacing:2) {Text("STL Viewer").font(.title3.weight(.bold));Text("DEIN MODELL. ALLE PERSPEKTIVEN.").font(.system(size:9,weight:.semibold,design:.monospaced)).tracking(1.2).foregroundStyle(accent)}
             Spacer()
+            Button {settings=true} label:{Image(systemName:"gearshape").frame(width:42,height:44)}.accessibilityLabel("Einstellungen")
             Button {info=true} label:{Image(systemName:"info.circle").frame(width:42,height:44)}.accessibilityLabel("Informationen und Bedienung")
             Button {importer=true} label:{Image(systemName:"plus").font(.headline).frame(width:44,height:44).background(accent,in:RoundedRectangle(cornerRadius:14)).foregroundStyle(.black)}.accessibilityLabel("Dateien öffnen")
         }.padding(.horizontal,18).padding(.vertical,12)
@@ -202,14 +208,16 @@ struct ContentView:View {
             }
         }.frame(maxWidth:.infinity,maxHeight:.infinity).clipped()
     }
+    @ViewBuilder private var sliceButton:some View {
+        if let source=store.source,store.canSlice {
+            Button {slicePresentation=SlicePresentation(url:source)} label:{Label("Modell slicen",systemImage:"square.3.layers.3d").font(.headline).frame(maxWidth:.infinity,minHeight:44).background(accent.opacity(0.15),in:RoundedRectangle(cornerRadius:12))}.tint(accent).disabled(store.busy).accessibilityIdentifier("openSlicer")
+        }
+    }
     private var tools:some View {
         VStack(alignment:.leading,spacing:18) {
             if let model=store.model {
                 VStack(alignment:.leading,spacing:6) {Text(model.name).font(.headline).lineLimit(2);Text(model.dimensions).font(.system(.caption,design:.monospaced)).foregroundStyle(accent);Text(model.layers>0 ? "\(model.layers) Schichten · \(model.parts.count) Pfadgruppen":"\(model.triangleCount.formatted()) \(model.triangleCount == 1 ? "Dreieck" : "Dreiecke") · \(model.parts.count) \(model.parts.count == 1 ? "Teil" : "Teile")").font(.caption).foregroundStyle(.secondary)}
                 if !store.plates.isEmpty || store.generatedGCode != nil {Picker("Ansicht / Druckplatte",selection:Binding(get:{store.plate},set:{store.showPlate($0)})) {Text("3D-Modell").tag("Modell");if store.generatedGCode != nil {Text("Lokal geslict").tag("Lokal geslict")};ForEach(store.plates,id:\.self) {Text(($0 as NSString).lastPathComponent).tag($0)}}.tint(accent)}
-                if let source=store.source,source.pathExtension.lowercased()=="3mf" {
-                    Button {slicePresentation=SlicePresentation(url:source)} label:{Label("3MF lokal slicen",systemImage:"square.3.layers.3d").font(.subheadline)}.tint(accent).disabled(store.busy)
-                }
                 HStack {ForEach(["Perspektive","Oben","Vorne","Seite"],id:\.self) {item in Button {angle=item;reset += 1} label:{Image(systemName:item == "Perspektive" ? "cube":item == "Oben" ? "square.3.layers.3d.top.filled":item == "Vorne" ? "square":"square.split.2x1").frame(maxWidth:.infinity,minHeight:42).background(angle == item ? accent.opacity(0.2):Color.white.opacity(0.06),in:RoundedRectangle(cornerRadius:10))}.accessibilityLabel(item)}}.tint(accent)
                 HStack {Toggle("Drahtgitter",isOn:$wireframe);Button {light.toggle()} label:{Image(systemName:light ? "moon":"sun.max").frame(width:44,height:44)}.accessibilityLabel("Hintergrund wechseln")}.font(.subheadline).tint(accent)
                 if model.format == "STL" {ColorPicker("Modellfarbe",selection:$tint,supportsOpacity:false).font(.subheadline)}
@@ -222,7 +230,7 @@ struct ContentView:View {
                 ForEach(model.warnings,id:\.self) {Label($0,systemImage:"exclamationmark.circle").font(.caption).foregroundStyle(.orange)}
                 if let source=store.source {ShareLink(item:source) {Label("Originaldatei teilen",systemImage:"square.and.arrow.up").font(.subheadline)}.tint(accent)}
             } else {Text("STL · OBJ · 3MF · G-CODE").font(.system(.caption,design:.monospaced).bold()).tracking(1).foregroundStyle(accent);Text("Aus Dateien, iCloud Drive oder über „Öffnen in“. OBJ und MTL gemeinsam auswählen.").font(.subheadline).foregroundStyle(.secondary)}
-            if !store.recent.isEmpty {Divider();Text("DEINE MODELLE").font(.system(.caption2,design:.monospaced).bold()).tracking(1.5).foregroundStyle(.secondary);ForEach(store.recent.prefix(12),id:\.self) {url in Button {store.reopen(url)} label:{HStack {Image(systemName:"cube.transparent").foregroundStyle(accent);Text(url.deletingPathExtension().lastPathComponent).lineLimit(1);Spacer();Image(systemName:"chevron.right").font(.caption2)}.font(.subheadline).padding(.vertical,6)}.tint(.white)}}
+            if !store.recent.isEmpty {Divider();Text("DEINE MODELLE").font(.system(.caption2,design:.monospaced).bold()).tracking(1.5).foregroundStyle(.secondary);ForEach(store.recent.prefix(12),id:\.self) {url in Button {store.reopen(url)} label:{HStack {Image(systemName:"cube.transparent").foregroundStyle(accent);Text(url.deletingPathExtension().lastPathComponent).lineLimit(1);Spacer();Image(systemName:"chevron.right").font(.caption2)}.font(.subheadline).padding(.vertical,6)}.tint(.white).accessibilityIdentifier("recentFile."+url.lastPathComponent)}}
         }
     }
 }

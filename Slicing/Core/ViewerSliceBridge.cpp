@@ -29,13 +29,14 @@ struct ImportResources {
     ~ImportResources() {for(auto *p:plates)delete p;for(auto *p:presets)delete p;}
 };
 void check(SVSliceJob *job) {if(job->cancelled)throw CanceledException();}
+bool isMeshSource(const char *path) {return boost::algorithm::iends_with(path,".stl");}
 Model loadProject(SVSliceJob *job,const char *path,DynamicPrintConfig& config,ImportResources& resources) {
     if(!path || !std::filesystem::is_regular_file(path) || std::filesystem::file_size(path)>256*1024*1024)
-        throw std::runtime_error("Bitte eine lokale 3MF-Datei unter 256 MB auswählen.");
+        throw std::runtime_error("Bitte eine lokale Modelldatei unter 256 MB auswählen.");
     check(job);
     ConfigSubstitutionContext substitutions(ForwardCompatibilitySubstitutionRule::EnableSilent);
     En3mfType type=En3mfType::From_Other;Semver version;
-    auto model=Model::read_from_archive(path,&config,&substitutions,type,
+    auto model=isMeshSource(path) ? Model::read_from_file(path) : Model::read_from_archive(path,&config,&substitutions,type,
         LoadStrategy::AddDefaultInstances|LoadStrategy::LoadModel|LoadStrategy::LoadConfig|LoadStrategy::CheckVersion,
         &resources.plates,&resources.presets,&version,[job](int,int,int,bool& cancel){cancel=job->cancelled;});
     check(job);
@@ -50,6 +51,44 @@ Model loadProject(SVSliceJob *job,const char *path,DynamicPrintConfig& config,Im
 std::string value(const DynamicPrintConfig& config,const char *key) {auto* p=config.option(key);return p?p->serialize():"";}
 bool hasProfile(const DynamicPrintConfig& config) {
     return !value(config,"printer_model").empty() && !value(config,"machine_start_gcode").empty();
+}
+void applyProfile(DynamicPrintConfig& config,const char *profile) {
+    ConfigSubstitutionContext substitutions(ForwardCompatibilitySubstitutionRule::EnableSilent);
+    std::map<std::string,std::string> attributes;std::string reason;
+    if(config.load_from_json(profile,substitutions,false,attributes,reason)!=0)
+        throw std::runtime_error("Das gewählte Druckprofil konnte nicht geladen werden: "+reason);
+}
+std::string displayValue(const ConfigOption& option,const ConfigOptionDef& definition) {
+    if(definition.type==coString)return static_cast<const ConfigOptionString&>(option).value;
+    // Some upstream vector defaults deliberately have no per-instance enum map.
+    // Serialize a copy using the authoritative definition instead of dereferencing it.
+    if(definition.type==coEnums) {
+        const auto& values=static_cast<const ConfigOptionInts&>(option).values;
+        if(!definition.enum_keys_map) {ConfigOptionInts copy(values);return copy.serialize();}
+        if(definition.nullable) {ConfigOptionEnumsGenericNullable copy(definition.enum_keys_map);copy.values=values;return copy.serialize();}
+        ConfigOptionEnumsGeneric copy(definition.enum_keys_map);copy.values=values;return copy.serialize();
+    }
+    return option.serialize();
+}
+void applyOverrides(DynamicPrintConfig& config,const char *encoded) {
+    if(!encoded || !*encoded)return;
+    auto overrides=json::parse(encoded);
+    if(!overrides.is_object())throw std::runtime_error("Ungültige Slicer-Einstellungen.");
+    for(auto it=overrides.begin();it!=overrides.end();++it) {
+        auto *definition=print_config_def.get(it.key());
+        if(!definition || definition->readonly || it.key()=="post_process" || definition->printer_technology==ptSLA || !it.value().is_string())
+            throw std::runtime_error("Diese Einstellung ist auf iOS nicht änderbar: "+it.key());
+        auto text=it.value().get<std::string>();
+        if(definition->type==coString)config.set_key_value(it.key(),new ConfigOptionString(text));
+        else if(definition->type==coEnums) {
+            std::unique_ptr<ConfigOption> option(definition->create_empty_option());
+            if(!option->deserialize(text,false))throw std::runtime_error("Ungültiger Wert für "+it.key());
+            config.set_key_value(it.key(),option.release());
+        }
+        else config.set_deserialize_strict(it.key(),text);
+    }
+    auto errors=config.validate();
+    if(!errors.empty())throw std::runtime_error("Slicer-Einstellung prüfen: "+errors.begin()->first+" – "+errors.begin()->second);
 }
 // Same nozzle inventory initialization as the desktop preset defaults (including hotend racks).
 void initializeInventory(DynamicPrintConfig& config,bool preserveInventory) {
@@ -106,7 +145,33 @@ int sv_slice_inspect(SVSliceJob *job,const char *source,const char *temporary) {
         return 0;
     } catch(...) {return failure(job);}
 }
-int sv_slice_run(SVSliceJob *job,const char *source,const char *profile,int plateIndex,const char *output,const char *temporary,const char *bedType) {
+int sv_slice_configuration(SVSliceJob *job,const char *source,const char *profile,int plateIndex,const char *temporary) {
+    if(!job)return 1;
+    try {
+        std::lock_guard<std::mutex> lock(engineMutex);
+        set_temporary_dir(temporary);set_logging_level(1);check(job);
+        DynamicPrintConfig config;config.apply(FullPrintConfig::defaults());
+        ImportResources resources;DynamicPrintConfig project;
+        if(source && *source) {auto model=loadProject(job,source,project,resources);config.apply(project);}
+        if(profile && *profile) {config.clear();config.apply(FullPrintConfig::defaults());applyProfile(config,profile);}
+        if(plateIndex>=0 && plateIndex<int(resources.plates.size()))config.apply(resources.plates[plateIndex]->config);
+        json options=json::array();
+        for(const auto& [key,definition]:print_config_def.options) {
+            if(definition.printer_technology==ptSLA || definition.type==coNone)continue;
+            const auto *option=config.option(key);
+            if(!option)option=definition.default_value.get();
+            if(!option)continue;
+            options.push_back({{"key",key},{"label",definition.full_label.empty()?definition.label:definition.full_label},
+                {"category",definition.category},{"help",definition.tooltip},{"unit",definition.sidetext},
+                {"type",int(definition.type)},{"value",displayValue(*option,definition)},
+                {"editable",!definition.readonly && key!="post_process" && key!="printer_technology" && (definition.type!=coEnums || definition.enum_keys_map)},{"choices",definition.enum_values},
+                {"choiceLabels",definition.enum_labels},{"minimum",definition.min},{"maximum",definition.max},
+                {"multiline",definition.multiline}});
+        }
+        job->result=options.dump();return 0;
+    }catch(...) {return failure(job);}
+}
+int sv_slice_run(SVSliceJob *job,const char *source,const char *profile,int plateIndex,const char *output,const char *temporary,const char *bedType,const char *overrides) {
     if(!job)return 1;
     std::string staging;
     try {
@@ -118,15 +183,13 @@ int sv_slice_run(SVSliceJob *job,const char *source,const char *profile,int plat
         if(plateIndex<0 || plateIndex>=plateCount)throw std::runtime_error("Die ausgewählte Druckplatte ist nicht vorhanden.");
         DynamicPrintConfig config;config.apply(FullPrintConfig::defaults());
         if(profile && *profile) {
-            ConfigSubstitutionContext substitutions(ForwardCompatibilitySubstitutionRule::EnableSilent);
-            std::map<std::string,std::string> attributes;std::string reason;
-            if(config.load_from_json(profile,substitutions,false,attributes,reason)!=0)
-                throw std::runtime_error("Das gewählte Druckprofil konnte nicht geladen werden: "+reason);
+            applyProfile(config,profile);
         } else {
-            if(!hasProfile(project))throw std::runtime_error("Die 3MF enthält kein vollständiges Druckprofil. Bitte Drucker und Material auswählen.");
+            if(!hasProfile(project))throw std::runtime_error("Das Modell enthält kein vollständiges Druckprofil. Bitte Drucker und Material auswählen.");
             config.apply(project);
         }
         if(!resources.plates.empty())config.apply(resources.plates[plateIndex]->config);
+        applyOverrides(config,overrides);
         if(auto *scripts=config.option<ConfigOptionStrings>("post_process");scripts && !scripts->values.empty())
             throw std::runtime_error("Das Projekt enthält externe Nachbearbeitungsskripte. Diese können auf iOS nicht ausgeführt werden. Bitte vor dem Slicen im Projekt entfernen.");
         if(bedType && *bedType)config.set_deserialize_strict("curr_bed_type",bedType);
@@ -145,6 +208,13 @@ int sv_slice_run(SVSliceJob *job,const char *source,const char *profile,int plat
         auto area=config.option<ConfigOptionPoints>("printable_area")->values;
         if(area.size()<3)throw std::runtime_error("Das Druckprofil enthält keine gültige Druckfläche.");
         BoundingBoxf bed(area);int columns=int(std::ceil(std::sqrt(double(plateCount))));
+        if(isMeshSource(source)) {
+            model.center_instances_around_point(bed.center());
+            for(auto *object:model.objects)object->ensure_on_bed();
+            auto size=model.bounding_box().size();
+            if(size.x()>bed.size().x() || size.y()>bed.size().y() || size.z()>config.option<ConfigOptionFloat>("printable_height")->value)
+                throw std::runtime_error("Das Modell passt in dieser Größe nicht in den gewählten Drucker. Bitte ein passendes Druckprofil oder ein kleineres Modell wählen.");
+        }
         Vec3d origin((plateIndex%columns)*bed.size().x()*1.2,-(plateIndex/columns)*bed.size().y()*1.2,0);
         model.curr_plate_index=plateIndex;
         job->print.set_plate_index(plateIndex);job->print.set_plate_origin(origin);

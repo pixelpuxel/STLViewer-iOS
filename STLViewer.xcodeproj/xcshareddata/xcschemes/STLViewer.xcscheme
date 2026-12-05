@@ -14,7 +14,7 @@
             buildForAnalyzing = "YES">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "D14AA3FD821F4EEFDE6122C1"
+               BlueprintIdentifier = "19489DC0EEEA7194E0AD09C6"
                BuildableName = "STLViewer.app"
                BlueprintName = "STLViewer"
                ReferencedContainer = "container:STLViewer.xcodeproj">
@@ -28,7 +28,7 @@
             buildForAnalyzing = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "DCC46EF4FB24A30E3EA6EB4E"
+               BlueprintIdentifier = "9B9A23E1D50A5A4E0105B7C4"
                BuildableName = "STLViewerTests.xctest"
                BlueprintName = "STLViewerTests"
                ReferencedContainer = "container:STLViewer.xcodeproj">
@@ -46,7 +46,7 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "DCC46EF4FB24A30E3EA6EB4E"
+               BlueprintIdentifier = "9B9A23E1D50A5A4E0105B7C4"
                BuildableName = "STLViewerTests.xctest"
                BlueprintName = "STLViewerTests"
                ReferencedContainer = "container:STLViewer.xcodeproj">
@@ -56,7 +56,7 @@
             skipped = "NO">
             <BuildableReference
                BuildableIdentifier = "primary"
-               BlueprintIdentifier = "10808B0C16EBD497D2CFD2C9"
+               BlueprintIdentifier = "D0CAFBDA919331F8010D3C79"
                BuildableName = "STLViewerUITests.xctest"
                BlueprintName = "STLViewerUITests"
                ReferencedContainer = "container:STLViewer.xcodeproj">
