@@ -1,0 +1,10 @@
+build/
+Slicing/Artifacts/
+__pycache__/
+*.xcuserstate
+xcuserdata/
+.DS_Store
+*.mobileprovision
+*.p12
+*.p8
+.env

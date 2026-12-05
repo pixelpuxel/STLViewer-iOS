@@ -1,0 +1,122 @@
+[
+  {
+    "id": "bambu-lab-h2c-0-2-nozzle",
+    "name": "Bambu Lab H2C 0.2 nozzle",
+    "material": "Bambu PLA Basic @BBL H2C 0.2 nozzle",
+    "process": "0.10mm Standard @BBL H2C 0.2 nozzle"
+  },
+  {
+    "id": "bambu-lab-h2c-0-4-nozzle",
+    "name": "Bambu Lab H2C 0.4 nozzle",
+    "material": "Bambu PLA Basic @BBL H2C",
+    "process": "0.20mm Standard @BBL H2C"
+  },
+  {
+    "id": "bambu-lab-h2c-0-6-nozzle",
+    "name": "Bambu Lab H2C 0.6 nozzle",
+    "material": "Bambu PLA Basic @BBL H2C 0.6 nozzle",
+    "process": "0.30mm Standard @BBL H2C 0.6 nozzle"
+  },
+  {
+    "id": "bambu-lab-h2c-0-8-nozzle",
+    "name": "Bambu Lab H2C 0.8 nozzle",
+    "material": "Bambu PLA Basic @BBL H2C 0.8 nozzle",
+    "process": "0.40mm Standard @BBL H2C 0.8 nozzle"
+  },
+  {
+    "id": "bambu-lab-h2d-0-2-nozzle",
+    "name": "Bambu Lab H2D 0.2 nozzle",
+    "material": "Bambu PLA Basic @BBL H2D 0.2 nozzle",
+    "process": "0.10mm Standard @BBL H2D 0.2 nozzle"
+  },
+  {
+    "id": "bambu-lab-h2d-0-4-nozzle",
+    "name": "Bambu Lab H2D 0.4 nozzle",
+    "material": "Bambu PLA Basic @BBL H2D",
+    "process": "0.20mm Standard @BBL H2D"
+  },
+  {
+    "id": "bambu-lab-h2d-0-6-nozzle",
+    "name": "Bambu Lab H2D 0.6 nozzle",
+    "material": "Bambu PLA Basic @BBL H2D 0.6 nozzle",
+    "process": "0.30mm Standard @BBL H2D 0.6 nozzle"
+  },
+  {
+    "id": "bambu-lab-h2d-0-8-nozzle",
+    "name": "Bambu Lab H2D 0.8 nozzle",
+    "material": "Bambu PLA Basic @BBL H2D 0.8 nozzle",
+    "process": "0.40mm Standard @BBL H2D 0.8 nozzle"
+  },
+  {
+    "id": "bambu-lab-h2d-pro-0-2-nozzle",
+    "name": "Bambu Lab H2D Pro 0.2 nozzle",
+    "material": "Bambu PLA Basic @BBL H2DP 0.2 nozzle",
+    "process": "0.10mm Standard @BBL H2DP 0.2 nozzle"
+  },
+  {
+    "id": "bambu-lab-h2d-pro-0-4-nozzle",
+    "name": "Bambu Lab H2D Pro 0.4 nozzle",
+    "material": "Bambu PLA Basic @BBL H2DP",
+    "process": "0.20mm Standard @BBL H2DP"
+  },
+  {
+    "id": "bambu-lab-h2d-pro-0-6-nozzle",
+    "name": "Bambu Lab H2D Pro 0.6 nozzle",
+    "material": "Bambu PLA Basic @BBL H2DP 0.6 nozzle",
+    "process": "0.30mm Standard @BBL H2DP 0.6 nozzle"
+  },
+  {
+    "id": "bambu-lab-h2d-pro-0-8-nozzle",
+    "name": "Bambu Lab H2D Pro 0.8 nozzle",
+    "material": "Bambu PLA Basic @BBL H2DP 0.8 nozzle",
+    "process": "0.40mm Standard @BBL H2DP 0.8 nozzle"
+  },
+  {
+    "id": "bambu-lab-x1-carbon-0-2-nozzle",
+    "name": "Bambu Lab X1 Carbon 0.2 nozzle",
+    "material": "Bambu PLA Basic @BBL X1C 0.2 nozzle",
+    "process": "0.10mm Standard @BBL X1C 0.2 nozzle"
+  },
+  {
+    "id": "bambu-lab-x1-carbon-0-4-nozzle",
+    "name": "Bambu Lab X1 Carbon 0.4 nozzle",
+    "material": "Bambu PLA Basic @BBL X1C",
+    "process": "0.20mm Standard @BBL X1C"
+  },
+  {
+    "id": "bambu-lab-x1-carbon-0-6-nozzle",
+    "name": "Bambu Lab X1 Carbon 0.6 nozzle",
+    "material": "Bambu PLA Basic @BBL X1C 0.6 nozzle",
+    "process": "0.30mm Standard @BBL X1C 0.6 nozzle"
+  },
+  {
+    "id": "bambu-lab-x1-carbon-0-8-nozzle",
+    "name": "Bambu Lab X1 Carbon 0.8 nozzle",
+    "material": "Bambu PLA Basic @BBL X1C 0.8 nozzle",
+    "process": "0.40mm Standard @BBL X1C 0.8 nozzle"
+  },
+  {
+    "id": "bambu-lab-x2d-0-2-nozzle",
+    "name": "Bambu Lab X2D 0.2 nozzle",
+    "material": "Bambu PLA Basic @BBL X2D 0.2 nozzle",
+    "process": "0.10mm Standard @BBL X2D 0.2 nozzle"
+  },
+  {
+    "id": "bambu-lab-x2d-0-4-nozzle",
+    "name": "Bambu Lab X2D 0.4 nozzle",
+    "material": "Bambu PLA Basic @BBL X2D 0.4 nozzle",
+    "process": "0.20mm Standard @BBL X2D"
+  },
+  {
+    "id": "bambu-lab-x2d-0-6-nozzle",
+    "name": "Bambu Lab X2D 0.6 nozzle",
+    "material": "Bambu PLA Basic @BBL X2D 0.6 nozzle",
+    "process": "0.30mm Standard @BBL X2D 0.6 nozzle"
+  },
+  {
+    "id": "bambu-lab-x2d-0-8-nozzle",
+    "name": "Bambu Lab X2D 0.8 nozzle",
+    "material": "Bambu PLA Basic @BBL X2D 0.8 nozzle",
+    "process": "0.40mm Standard @BBL X2D 0.8 nozzle"
+  }
+]

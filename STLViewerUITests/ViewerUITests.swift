@@ -1,0 +1,230 @@
+import XCTest
+import UIKit
+final class ViewerUITests:XCTestCase {
+    private func reveal(_ element:XCUIElement,in app:XCUIApplication) {
+        let scroll=app.scrollViews.firstMatch
+        for _ in 0..<12 {
+            if element.isHittable {return}
+            let above=element.exists && element.frame.midY<scroll.frame.minY
+            let start=scroll.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:above ? 0.25:0.8))
+            let end=scroll.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:above ? 0.65:0.4))
+            start.press(forDuration:0.1,thenDragTo:end,withVelocity:.slow,thenHoldForDuration:0.2)
+        }
+    }
+    func testRealOnDeviceSlicingAndSavedPreview() {
+        continueAfterFailure=false
+        let app=XCUIApplication();app.launch()
+        let source=app.buttons.matching(NSPredicate(format:"label CONTAINS %@ AND NOT label CONTAINS %@","Stuetzen-Slicing-Test","-Platte-")).firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout:15));source.tap()
+        XCTAssertTrue(app.otherElements["viewport"].waitForExistence(timeout:20))
+        let open=app.buttons["3MF lokal slicen"]
+        for _ in 0..<4 {if open.isHittable {break};app.scrollViews.firstMatch.swipeUp()}
+        XCTAssertTrue(open.isHittable);open.tap()
+        XCTAssertTrue(app.navigationBars["3MF lokal slicen"].waitForExistence(timeout:15),app.debugDescription)
+        let slice=app.buttons["Lokal slicen"]
+        for _ in 0..<4 {if slice.isHittable {break};app.swipeUp()}
+        XCTAssertTrue(slice.waitForExistence(timeout:15))
+        if !slice.isHittable {app.swipeUp()}
+        let configuration=XCTAttachment(screenshot:app.screenshot());configuration.name="Lokales-Slicing-Konfiguration";configuration.lifetime = .keepAlways;add(configuration)
+        slice.tap()
+        XCTAssertTrue(app.navigationBars["3MF lokal slicen"].waitForNonExistence(timeout:120),app.debugDescription)
+        let name="Stuetzen-Slicing-Test-Platte-1"
+        XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout:20))
+        XCTAssertTrue(app.staticTexts["G-CODE"].exists)
+        let toggle=app.switches["showSupports"]
+        reveal(toggle,in:app)
+        XCTAssertTrue(toggle.isHittable,app.debugDescription)
+        let viewport=app.otherElements["viewport"],before=app.otherElements["viewport"].value as? String
+        toggle.tap();XCTAssertNotEqual(viewport.value as? String,before)
+        let rendered=XCTAttachment(screenshot:app.screenshot());rendered.name="Lokal-geslicter-G-Code";rendered.lifetime = .keepAlways;add(rendered)
+        app.terminate();app.launch()
+        let saved=app.buttons.matching(NSPredicate(format:"label CONTAINS %@",name)).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout:15));saved.tap()
+        XCTAssertTrue(app.staticTexts["G-CODE"].waitForExistence(timeout:20))
+        XCTAssertTrue(app.otherElements["viewport"].exists)
+        let reopened=XCTAttachment(screenshot:app.screenshot());reopened.name="Slicing-nach-Neustart";reopened.lifetime = .keepAlways;add(reopened)
+    }
+    /// Synthetic, locally seeded multi-plate Bambu-style archive; no printer commands sent.
+    func testSupportToggleAndGCodeExport() {
+        continueAfterFailure=false
+        func capture(_ app:XCUIApplication,_ name:String) {
+            let attachment=XCTAttachment(screenshot:app.screenshot());attachment.name=name;attachment.lifetime = .keepAlways;add(attachment)
+        }
+        let app=XCUIApplication();app.launch()
+        let saved=app.buttons.matching(NSPredicate(format:"label CONTAINS %@","Stuetzen-Test")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout:15));saved.tap()
+        XCTAssertTrue(app.otherElements["viewport"].waitForExistence(timeout:20))
+        let picker=app.buttons.matching(NSPredicate(format:"label CONTAINS %@","Ansicht / Druckplatte")).firstMatch
+        XCTAssertTrue(picker.exists);picker.tap()
+        app.buttons["plate_1.gcode"].tap()
+        let toggle=app.switches["showSupports"]
+        if !toggle.isHittable {app.swipeUp()}
+        XCTAssertTrue(toggle.waitForExistence(timeout:15))
+        let viewport=app.otherElements["viewport"]
+        XCTAssertTrue(NSPredicate(format:"value == %@","3 sichtbare Pfadgruppen").evaluate(with:viewport))
+        capture(app,"Stuetzen-eingeblendet")
+        toggle.tap()
+        XCTAssertTrue(NSPredicate(format:"value == %@","2 sichtbare Pfadgruppen").evaluate(with:viewport))
+        capture(app,"Stuetzen-ausgeblendet")
+        let export=app.buttons["G-Code exportieren"]
+        if !export.isHittable {app.swipeUp()}
+        XCTAssertTrue(export.waitForExistence(timeout:10));export.tap()
+        XCTAssertTrue(app.buttons["Sichern"].waitForExistence(timeout:10),app.debugDescription)
+        let folder=app.cells.matching(NSPredicate(format:"label BEGINSWITH %@","STL Viewer,")).firstMatch
+        if folder.exists {folder.tap()}
+        XCTAssertTrue(app.buttons["Sichern"].isEnabled)
+        capture(app,"G-Code-Dateiexport")
+        app.buttons["Sichern"].tap()
+        if app.buttons["Ersetzen"].waitForExistence(timeout:2) {app.buttons["Ersetzen"].tap()}
+        XCTAssertTrue(app.textFields["DOCPicker.filenameTextField"].waitForNonExistence(timeout:15))
+    }
+    /// Seed Documents/Senden-an-Test.stl with scripts/seed-share-test.py first.
+    /// Signing must be enabled: the real extension needs App Group entitlements.
+    func testSTLShareFromFiles() {
+        shareFromFiles(filename:"Senden-an-Test.stl",title:"Senden-an-Test",count:"1 Dreieck · 1 Teil",textured:false)
+    }
+    func testTexturedZIPShareFromFiles() {
+        shareFromFiles(filename:"Textur-Test.zip",title:"Textur-Test",count:"2 Dreiecke · 1 Teil",textured:true)
+    }
+    private func shareFromFiles(filename:String,title:String,count:String,textured:Bool) {
+        continueAfterFailure=false
+        let app=XCUIApplication(),files=XCUIApplication(bundleIdentifier:"com.apple.DocumentsApp")
+        files.terminate();app.launch();files.launch()
+        if files.tabBars.buttons["Durchsuchen"].exists {files.tabBars.buttons["Durchsuchen"].tap()}
+        else if files.buttons["Durchsuchen"].exists {files.buttons["Durchsuchen"].firstMatch.tap()}
+        let folder=files.cells["STL Viewer, Container"]
+        if !folder.exists {
+            let locationName=UIDevice.current.userInterfaceIdiom == .pad ? "Auf meinem iPad":"Auf meinem iPhone"
+            let location=files.staticTexts[locationName]
+            if !location.exists && files.navigationBars.buttons["BackButton"].exists {files.navigationBars.buttons["BackButton"].tap()}
+            if !location.exists && files.buttons["ToggleSideBar"].exists {files.buttons["ToggleSideBar"].tap()}
+            if location.exists {location.tap()}
+        }
+        XCTAssertTrue(folder.waitForExistence(timeout:15));folder.tap()
+        let file=files.cells.matching(NSPredicate(format:"label BEGINSWITH %@",filename)).firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout:15));file.press(forDuration:1.2)
+        let share=files.buttons["Teilen"]
+        XCTAssertTrue(share.waitForExistence(timeout:10));share.tap()
+        let sheet=XCUIApplication(bundleIdentifier:"com.apple.SharingUIService")
+        let target=sheet.cells.matching(NSPredicate(format:"label == %@","STL Viewer")).firstMatch
+        XCTAssertTrue(target.waitForExistence(timeout:15))
+        func capture(_ app:XCUIApplication,_ name:String) {
+            let shot=XCTAttachment(screenshot:app.screenshot());shot.name=title+"-"+name;shot.lifetime = .keepAlways;add(shot)
+        }
+        capture(sheet,"Teilen-Dialog");target.tap()
+        XCTAssertTrue(app.wait(for:.runningForeground,timeout:20),"Die Haupt-App muss automatisch geöffnet werden")
+        XCTAssertTrue(app.otherElements["viewport"].waitForExistence(timeout:20))
+        XCTAssertTrue(app.staticTexts[title].exists);XCTAssertTrue(app.staticTexts[count].exists)
+        waitForRenderedSTL(in:app,textured:textured);capture(app,"Direkt-geoeffnet")
+        app.terminate();app.launch()
+        let saved=app.buttons.matching(NSPredicate(format:"label CONTAINS %@",title)).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout:15));saved.tap()
+        XCTAssertTrue(app.otherElements["viewport"].waitForExistence(timeout:20))
+        XCTAssertTrue(app.staticTexts[title].exists)
+        waitForRenderedSTL(in:app,textured:textured);capture(app,"Nach-Neustart")
+    }
+    func testSTLOpenWithFromFiles() {
+        continueAfterFailure=false
+        let app=XCUIApplication(),files=XCUIApplication(bundleIdentifier:"com.apple.DocumentsApp")
+        files.terminate();app.launch();files.launch()
+        if files.tabBars.buttons["Durchsuchen"].exists {files.tabBars.buttons["Durchsuchen"].tap()}
+        else if files.buttons["Durchsuchen"].exists {files.buttons["Durchsuchen"].firstMatch.tap()}
+        let folder=files.cells["STL Viewer, Container"]
+        if !folder.exists {
+            let location=files.staticTexts[UIDevice.current.userInterfaceIdiom == .pad ? "Auf meinem iPad":"Auf meinem iPhone"]
+            if !location.exists && files.navigationBars.buttons["BackButton"].exists {files.navigationBars.buttons["BackButton"].tap()}
+            if !location.exists && files.buttons["ToggleSideBar"].exists {files.buttons["ToggleSideBar"].tap()}
+            if location.exists {location.tap()}
+        }
+        XCTAssertTrue(folder.waitForExistence(timeout:15));folder.tap()
+        let file=files.cells.matching(NSPredicate(format:"label BEGINSWITH %@","Senden-an-Test.stl")).firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout:15));file.press(forDuration:1.2)
+        XCTAssertTrue(files.buttons["Öffnen mit"].waitForExistence(timeout:10));files.buttons["Öffnen mit"].tap()
+        print("OPEN_WITH_TREE="+files.debugDescription)
+        let target=files.descendants(matching:.any).matching(NSPredicate(format:"label == %@","STL Viewer")).firstMatch
+        XCTAssertTrue(target.waitForExistence(timeout:15),"STL Viewer muss als STL-Dokumentbetrachter angeboten werden")
+        let menu=XCTAttachment(screenshot:files.screenshot());menu.name="STL-Oeffnen-mit";menu.lifetime = .keepAlways;add(menu)
+        target.tap()
+        XCTAssertTrue(app.wait(for:.runningForeground,timeout:20))
+        XCTAssertTrue(app.staticTexts["Senden-an-Test"].waitForExistence(timeout:20))
+        waitForRenderedSTL(in:app)
+        let shot=XCTAttachment(screenshot:app.screenshot());shot.name="STL-Oeffnen-mit-geoeffnet";shot.lifetime = .keepAlways;add(shot)
+    }
+    func testReopenSavedTexture() {
+        let app=XCUIApplication();app.launch()
+        let saved=app.buttons.matching(NSPredicate(format:"label CONTAINS %@","Textur-Test")).firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout:15));saved.tap()
+        XCTAssertTrue(app.otherElements["viewport"].waitForExistence(timeout:20))
+        app.buttons["Oben"].tap()
+        waitForRenderedSTL(in:app,textured:true)
+        let rendered=XCTAttachment(screenshot:app.screenshot());rendered.name="Textur-Rendering";rendered.lifetime = .keepAlways;add(rendered)
+    }
+    private func waitForRenderedSTL(in app:XCUIApplication,textured:Bool=false) {
+        // SceneKit's first Metal frame can arrive after the accessibility tree.
+        // Inspect only the viewport: the cyan test triangle must actually render.
+        let rendered=NSPredicate {_,_ in
+            guard let image=app.otherElements["viewport"].screenshot().image.cgImage else {return false}
+            var pixels=[UInt8](repeating:0,count:64*64*4)
+            return pixels.withUnsafeMutableBytes {buffer in
+                guard let context=CGContext(data:buffer.baseAddress,width:64,height:64,bitsPerComponent:8,bytesPerRow:64*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGBitmapInfo.byteOrder32Big.rawValue | CGImageAlphaInfo.premultipliedLast.rawValue) else {return false}
+                context.draw(image,in:CGRect(x:0,y:0,width:64,height:64))
+                let bytes=buffer.bindMemory(to:UInt8.self)
+                let cyan=stride(from:0,to:bytes.count,by:4).filter {bytes[$0]<160 && bytes[$0+1]>170 && bytes[$0+2]>140}.count
+                if textured {
+                    let red=stride(from:0,to:bytes.count,by:4).filter {bytes[$0]>150 && Int(bytes[$0])>Int(bytes[$0+1])+35 && Int(bytes[$0])>Int(bytes[$0+2])+20}.count
+                    let green=stride(from:0,to:bytes.count,by:4).filter {bytes[$0+1]>150 && Int(bytes[$0+1])>Int(bytes[$0])+35 && Int(bytes[$0+1])>Int(bytes[$0+2])+20}.count
+                    let blue=stride(from:0,to:bytes.count,by:4).filter {bytes[$0+2]>150 && Int(bytes[$0+2])>Int(bytes[$0])+35 && Int(bytes[$0+2])>Int(bytes[$0+1])+20}.count
+                    return red>15 && green>15 && blue>15
+                }
+                return cyan>30
+            }
+        }
+        expectation(for:rendered,evaluatedWith:nil)
+        waitForExpectations(timeout:20)
+    }
+    func testAppStoreScreenshotsAndPrivacyLink() {
+        let app=XCUIApplication();app.launchArguments=["--demo"];app.launch()
+        XCTAssertTrue(app.otherElements["viewport"].waitForExistence(timeout:45))
+        func capture(_ name:String) {
+            let shot=XCTAttachment(screenshot:app.screenshot());shot.name=name;shot.lifetime = .keepAlways;add(shot)
+        }
+        capture("Store-01-Modell")
+        app.buttons["Vollbild"].tap()
+        XCTAssertTrue(app.buttons["Werkzeuge anzeigen"].waitForExistence(timeout:10))
+        capture("Store-02-Vollbild")
+        app.buttons["Werkzeuge anzeigen"].tap()
+        app.switches["Drahtgitter"].tap()
+        app.buttons["Oben"].tap()
+        capture("Store-03-Drahtgitter")
+        app.buttons["Informationen und Bedienung"].tap()
+        let privacy=app.descendants(matching:.any).matching(NSPredicate(format:"label == %@","Datenschutzerklärung")).firstMatch
+        for _ in 0..<4 {if privacy.isHittable {break};app.swipeUp()}
+        XCTAssertTrue(privacy.waitForExistence(timeout:10))
+        capture("Review-Datenschutzlink")
+    }
+    func testDemoGesturesFullscreenAndImporterPresentation() {
+        let app=XCUIApplication();app.launchArguments=["--demo"];app.launch()
+        XCTAssertTrue(app.staticTexts["Cyber-Knoten"].waitForExistence(timeout:30))
+        let viewport=app.otherElements["viewport"]
+        XCTAssertTrue(viewport.exists)
+        let start=viewport.coordinate(withNormalizedOffset:CGVector(dx:0.4,dy:0.45))
+        start.press(forDuration:0.05,thenDragTo:viewport.coordinate(withNormalizedOffset:CGVector(dx:0.65,dy:0.6)))
+        viewport.pinch(withScale:1.3,velocity:1)
+        app.buttons["Vollbild"].tap()
+        XCTAssertTrue(app.buttons["Werkzeuge anzeigen"].exists)
+        let full=XCTAttachment(screenshot:app.screenshot());full.name="Vollbild";full.lifetime = .keepAlways;add(full)
+        app.buttons["Werkzeuge anzeigen"].tap()
+        app.buttons["Oben"].tap()
+        let model=XCTAttachment(screenshot:app.screenshot());model.name="3D-Ansicht";model.lifetime = .keepAlways;add(model)
+        app.buttons["Dateien öffnen"].tap()
+        // The document picker is a remote system service; its inner controls are not
+        // reliably exposed in the host application's accessibility hierarchy.
+        if UIDevice.current.userInterfaceIdiom == .pad {
+            XCTAssertTrue(app.otherElements["PopoverDismissRegion"].firstMatch.waitForExistence(timeout:15))
+        } else {
+            expectation(for:NSPredicate(format:"hittable == false"),evaluatedWith:app.buttons["Dateien öffnen"])
+            waitForExpectations(timeout:15)
+        }
+        let picker=XCTAttachment(screenshot:app.screenshot());picker.name="Dateiimport";picker.lifetime = .keepAlways;add(picker)
+    }
+}
