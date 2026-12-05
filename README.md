@@ -37,10 +37,10 @@ Für einen Gerätebuild ein eigenes Apple-Team auswählen (`STLVIEWER_TEAM_ID` b
 
 ## Prüfung
 
-`LocalSlicerTests` verarbeitet synthetische geschlossene 3MF-Modelle mit dem echten Slicer, prüft alle vier Druckermodelle, erzeugte Stützpfade, Mehrplatten-Koordinaten und Abbruch. `ViewerStoreTests` prüft Speicherung und Ansichtswechsel. Die UI-Prüfung `ViewerUITests/testRealOnDeviceSlicingAndSavedPreview` prüft den vollständigen Ablauf samt Neustart. Vor dem UI-Test die synthetische Stützen-Datei aus `STLViewerTests/SlicingFixtures` in `Documents/Modelle/Local-Slicing-QA` des Simulator-App-Containers kopieren. Der optionale private Bambu-Test wird ohne manuell bereitgestellte Referenzen übersprungen; private Dateien sind nicht enthalten.
+`LocalSlicerTests` verarbeitet synthetische geschlossene 3MF-Modelle mit dem echten Slicer, prüft alle vier Druckermodelle, erzeugte Stützpfade, Mehrplatten-Koordinaten und Abbruch. `ViewerStoreTests` prüft Speicherung und Ansichtswechsel. Die UI-Prüfung `ViewerUITests/testRealOnDeviceSlicingAndSavedPreview` prüft den vollständigen Ablauf samt Neustart. Vor den Slicing-UI-Tests die synthetische Stützen-Datei sowie `STL-Slicing-Test.stl` und `OBJ-Slicing-Test.obj` aus `STLViewerTests/SlicingFixtures` in `Documents/Modelle/Local-Slicing-QA` des Simulator-App-Containers kopieren. Die System-Teilen-Tests benötigen ihre separat dokumentierten Testdateien. Der optionale private Bambu-Test wird ohne manuell bereitgestellte Referenzen übersprungen; private Dateien sind nicht enthalten.
 
 ```sh
-xcodebuild -project STLViewer.xcodeproj -scheme STLViewer -destination 'platform=iOS Simulator,name=iPhone 17 Pro' CODE_SIGN_IDENTITY=- test
+xcodebuild -project STLViewer.xcodeproj -scheme STLViewer -destination 'platform=iOS Simulator,name=iPhone 17 Pro' CODE_SIGN_IDENTITY=- -only-testing:STLViewerTests test
 ```
 
 ## Lizenz und Kontakt
