@@ -1,5 +1,8 @@
 # Native Bambu-Anbindung in STL Viewer
 
+> Aktueller Stand zu Build 15 (8. Dezember 2026): Die lokale Original-Linux-SDK-Laufzeit ist integriert. Konto, Cloud-Broker, Zertifikatsinitialisierung und H2C-Bereitmeldung wurden auf dem iOS-Simulator erfolgreich geprüft. Der physische Druckstart steht noch aus. Die folgenden älteren Untersuchungen beschreiben den Weg bis zu diesem Stand; aktuelle Architektur und Reproduktion: [Original-SDK-Laufzeit](../Networking/RuntimePrototype/README.md).
+
+
 ## Produktvorgabe
 
 Slicing, Bibliothek, Paketprüfung, Kontositzung und Netzwerkkommunikation laufen auf dem iPhone/iPad. Netzwerkziele sind unmittelbar die vom Nutzer gewählte Bambu-Region und deren Cloud-Dienste. Kein eigener Backend-Dienst und kein DruckWerk-Relay. Die separate DruckWerk-Anleitung bleibt eine Beschreibung des dortigen Serverwegs.
