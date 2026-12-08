@@ -16,6 +16,15 @@ final class LocalSlicerTests:XCTestCase {
         XCTAssertTrue(root.child("resources")?.all("object").isEmpty ?? true,"A transport package must not upload the original project meshes.")
         XCTAssertEqual(try ModelLoader.load(url:url).format,"G-CODE")
         try package.verifyUnchanged()
+        if package.bed=="Default" || package.bed.isEmpty {
+            XCTAssertThrowsError(try BambuDispatchDescriptor.read(package),"An unresolved bed must not be sent to a printer.")
+        } else {
+            let dispatch=try BambuDispatchDescriptor.read(package)
+            XCTAssertEqual(dispatch.machine,package.printer)
+            XCTAssertEqual(dispatch.filamentCount,package.filamentTypes.count)
+            XCTAssertEqual(dispatch.nozzleIds.count,package.filamentTypes.count)
+            XCTAssertEqual(dispatch.filaments.count,package.filaments.count)
+        }
     }
     @MainActor func testSTLOBJAndZIPCreatePlacedToolpathsWithoutChangingOriginals() async throws {
         let overrides=["machine_start_gcode":"G90\nM83\n","machine_end_gcode":"M400\n","brim_width":"0","skirt_loops":"0","enable_prime_tower":"0"]
@@ -130,6 +139,15 @@ final class LocalSlicerTests:XCTestCase {
             let source=documents.appendingPathComponent(name)
             guard FileManager.default.fileExists(atPath:source.path) else {throw XCTSkip("Optional private Bambu QA files have not been seeded on this Simulator.")}
             let original=try Data(contentsOf:source)
+            if name.contains("Gesliced") {
+                let directory=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+                defer {try? FileManager.default.removeItem(at:directory)}
+                let prepared=try BambuTransportBuilder.prepare(source:source,plate:1,directory:directory)
+                let plan=try BambuPrintPackage.read(prepared.package,expectedGCode:prepared.gcode)
+                try plan.validateConfiguration(prepared.configuration)
+                XCTAssertGreaterThan(plan.filaments.count,1)
+                XCTAssertEqual(try Data(contentsOf:source),original)
+            }
             let slicer=LocalSlicer();defer {slicer.cleanup()}
             await slicer.inspect(source)
             XCTAssertNil(slicer.error)
@@ -141,6 +159,46 @@ final class LocalSlicerTests:XCTestCase {
             try verifyPrintPackage(slicer,gcode:output)
             XCTAssertEqual(try Data(contentsOf:source),original)
         }
+    }
+    func testSavedTransportRejectsPathsOutsideItsLibraryFolder() throws {
+        let folder=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer {try? FileManager.default.removeItem(at:folder)}
+        let hidden=folder.appendingPathComponent(".transport")
+        try FileManager.default.createDirectory(at:hidden,withIntermediateDirectories:true)
+        let bytes=try JSONSerialization.data(withJSONObject:["gcode":"../outside.gcode","package":"Test.3mf","configuration":"config.3mf"])
+        try bytes.write(to:hidden.appendingPathComponent("paths.json"))
+        XCTAssertThrowsError(try SavedPrintTransport.restore(for:folder.appendingPathComponent("Test.3mf")))
+    }
+    func testImportedSecondPlateCreatesBoundTransportWithoutChangingSource() throws {
+        let folder=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at:folder,withIntermediateDirectories:true)
+        defer {try? FileManager.default.removeItem(at:folder)}
+        let source=folder.appendingPathComponent("Mehrfarbig.3mf")
+        let project:[String:Any]=["printer_model":"Bambu Lab X1 Carbon","curr_bed_type":"Textured PEI Plate","nozzle_diameter":["0.4"],"filament_type":["PLA","PLA"],"filament_colour":["#FF0000","#0000FF"]]
+        let model="<config><object id=\"1\"/><plate><metadata key=\"plater_id\" value=\"1\"/><metadata key=\"gcode_file\" value=\"Metadata/plate_1.gcode\"/></plate><plate><metadata key=\"plater_id\" value=\"2\"/><metadata key=\"gcode_file\" value=\"Metadata/plate_2.gcode\"/><model_instance><metadata key=\"object_id\" value=\"1\"/></model_instance></plate></config>"
+        let slice="<config><header/><plate><metadata key=\"index\" value=\"1\"/></plate><plate><metadata key=\"index\" value=\"2\"/><filament id=\"1\" type=\"PLA\" color=\"#FF0000\"/><filament id=\"2\" type=\"PLA\" color=\"#0000FF\"/></plate></config>"
+        let selected=Data(";Selected plate 2\nG1 X12 Y34\n".utf8)
+        var entries:[String:Data]=["Metadata/project_settings.config":try JSONSerialization.data(withJSONObject:project),"Metadata/model_settings.config":Data(model.utf8),"Metadata/slice_info.config":Data(slice.utf8),"Metadata/plate_1.gcode":Data("OTHER PLATE".utf8),"Metadata/plate_2.gcode":selected,"3D/3dmodel.model":Data("<model xmlns=\"http://schemas.microsoft.com/3dmanufacturing/core/2015/02\"><resources><object id=\"1\"/></resources><build><item objectid=\"1\"/></build></model>".utf8)]
+        try ZIPWriter.write(entries,to:source)
+        let original=try Data(contentsOf:source)
+        let output=try BambuTransportBuilder.prepare(source:source,plate:2,directory:folder.appendingPathComponent("Prepared"))
+        XCTAssertEqual(try Data(contentsOf:source),original)
+        XCTAssertEqual(try Data(contentsOf:output.gcode),selected)
+        let plan=try BambuPrintPackage.read(output.package,plate:2,expectedGCode:output.gcode)
+        try plan.validateConfiguration(output.configuration)
+        XCTAssertEqual(plan.filaments.map(\.color),["#FF0000","#0000FF"])
+        let archive=try ModelArchive(data:Data(contentsOf:output.package))
+        XCTAssertNil(archive.entries["Metadata/plate_1.gcode"])
+        let metadata=try XMLTree.parse(archive.read("Metadata/model_settings.config"))
+        XCTAssertTrue(metadata.all("object").isEmpty)
+        XCTAssertTrue(try XCTUnwrap(metadata.child("plate")).all("model_instance").isEmpty)
+        try SavedPrintTransport.save(gcode:output.gcode,package:output.package,configuration:output.configuration,plate:2)
+        let restored=try XCTUnwrap(SavedPrintTransport.restore(for:output.package))
+        XCTAssertEqual(restored.plate,2)
+        XCTAssertEqual(restored.gcode,output.gcode)
+        entries["Metadata/plate_2.gcode.md5"]=Data("WRONG CHECKSUM".utf8)
+        let invalid=folder.appendingPathComponent("Invalid.3mf");try ZIPWriter.write(entries,to:invalid)
+        XCTAssertThrowsError(try BambuTransportBuilder.prepare(source:invalid,plate:2,directory:folder.appendingPathComponent("Rejected")))
     }
     @MainActor func testCancelledJobCannotCreateGCode() async throws {
         let source=try XCTUnwrap(Bundle(for:Self.self).url(forResource:"Slicing-Test",withExtension:"3mf",subdirectory:"SlicingFixtures"))

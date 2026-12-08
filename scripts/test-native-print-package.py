@@ -23,7 +23,7 @@ def command(argv,**kwargs):
 sdk=command(['xcrun','--sdk','iphonesimulator','--show-sdk-path'],capture_output=True,text=True).stdout.strip()
 command(['xcrun','clang','-target','arm64-apple-ios17.0-simulator','-isysroot',sdk,'-I','Slicing/Core','-c','scripts/NativeSliceSmoke.c','-o',output/'main.o'])
 command(['xcrun','clang++','-target','arm64-apple-ios17.0-simulator','-isysroot',sdk,output/'main.o','Slicing/Artifacts/iphonesimulator/libSTLViewerBambu.a','-lz','-liconv','-framework','Foundation','-framework','ModelIO','-framework','CoreText','-framework','Accelerate','-o',output/'native-slice'])
-files=['Archive','Model','GCode','ThreeMF','PaintSelector','SharedImport','OBJReader','ImportFileName','BambuPrintPackage','SlicingMesh','ViewerStore']
+files=['Archive','Model','GCode','ThreeMF','PaintSelector','SharedImport','OBJReader','ImportFileName','BambuPrintPackage','BambuTransportBuilder','SlicingMesh','ViewerStore']
 command(['xcrun','swiftc','-O','-import-objc-header','STLViewer/Bridge.h','-lz',*[f'STLViewer/{name}.swift' for name in files],'scripts/VerifyNativePrintPackage.swift','-o',output/'verify'])
 
 # One native process also tests repeated slicing in the same engine, and avoids

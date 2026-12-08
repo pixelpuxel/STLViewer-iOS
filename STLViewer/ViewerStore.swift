@@ -13,6 +13,7 @@ import Combine
     @Published var generatedGCode:URL?
     @Published var generatedPrintPackage:URL?
     @Published var generatedPrintConfiguration:URL?
+    @Published var generatedPrintPlate=1
     private var original:LoadedModel?
     private var generation=UUID()
     private var receivingShare=false
@@ -89,7 +90,9 @@ import Combine
                         if url == first {saved=target}
                     }
                 }
-                generatedGCode=nil;generatedPrintPackage=nil;generatedPrintConfiguration=nil;source=saved;model=prepared.0;original=prepared.0;layer=Double(prepared.0.layers);plate="Modell";showSupports=true;refresh();busy=false
+                generatedGCode=nil;generatedPrintPackage=nil;generatedPrintConfiguration=nil;generatedPrintPlate=1;source=saved;model=prepared.0;original=prepared.0;layer=Double(prepared.0.layers);plate="Modell";showSupports=true
+                if let transport=try SavedPrintTransport.restore(for:saved) {generatedGCode=transport.gcode;generatedPrintPackage=transport.package;generatedPrintConfiguration=transport.configuration;generatedPrintPlate=transport.plate;plate="Lokal geslict"}
+                refresh();busy=false
             } catch {guard generation == token else {return};self.error=error.localizedDescription;busy=false}
         }
     }
@@ -133,6 +136,7 @@ import Combine
                         try FileManager.default.createDirectory(at:configurationTarget.deletingLastPathComponent(),withIntermediateDirectories:true)
                         try FileManager.default.copyItem(at:configuration,to:configurationTarget)
                         try plan.validateConfiguration(configurationTarget)
+                        try SavedPrintTransport.save(gcode:target,package:packageTarget,configuration:configurationTarget)
                     }
                 }
                 return try ModelLoader.load(url:target)
@@ -141,10 +145,66 @@ import Combine
         }.value
         refresh()
         guard source == originalSource else {return}
-        generatedGCode=target;generatedPrintPackage=packageTarget;generatedPrintConfiguration=configurationTarget;model=loaded;plate="Lokal geslict";layer=Double(loaded.layers);showSupports=true
+        generatedGCode=target;generatedPrintPackage=packageTarget;generatedPrintConfiguration=configurationTarget;generatedPrintPlate=1;model=loaded;plate="Lokal geslict";layer=Double(loaded.layers);showSupports=true
+    }
+    var canPreparePrintTransport:Bool {
+        !busy && plate != "Lokal geslict" && model?.format=="G-CODE" && ["3mf","zip"].contains(source?.pathExtension.lowercased() ?? "")
+    }
+    func prepareImportedPrintTransport() async {
+        guard canPreparePrintTransport,let source else {return}
+        let path=plate=="Modell" ? plates.first:plate
+        guard let path,let name=path.split(separator:"/").last,name.hasPrefix("plate_"),name.hasSuffix(".gcode"),
+              let index=Int(name.dropFirst(6).dropLast(6)),(1...1000).contains(index) else {error="Die geslicte Druckplatte ist nicht eindeutig zugeordnet.";return}
+        busy=true;error=nil;let token=UUID();generation=token
+        let folder=library.appendingPathComponent(UUID().uuidString,isDirectory:true)
+        do {
+            let prepared=try await Task.detached(priority:.userInitiated) {() throws ->(BambuTransportBuilder.Output,LoadedModel) in
+                do {
+                    let output=try BambuTransportBuilder.prepare(source:source,plate:index,directory:folder)
+                    try SavedPrintTransport.save(gcode:output.gcode,package:output.package,configuration:output.configuration,plate:index)
+                    return (output,try ModelLoader.load(url:output.gcode))
+                } catch {try? FileManager.default.removeItem(at:folder);throw error}
+            }.value
+            refresh();guard generation==token else {return}
+            generatedGCode=prepared.0.gcode;generatedPrintPackage=prepared.0.package;generatedPrintConfiguration=prepared.0.configuration;generatedPrintPlate=index
+            model=prepared.1;plate="Lokal geslict";layer=Double(prepared.1.layers);showSupports=true;busy=false
+        } catch {guard generation==token else {return};self.error=error.localizedDescription;busy=false}
     }
     var plates:[String] {original?.plates ?? []}
     var canSlice:Bool {source != nil && ["STL","OBJ","3MF"].contains(original?.format ?? "")}
     func demo() {if let url=Bundle.main.url(forResource:"Cyber-Knoten",withExtension:"obj",subdirectory:"Samples") {open([url],persist:false)}}
 }
 
+
+
+/// Private companion paths survive reopening a locally sliced library item.
+/// Every restore validates the actual package/G-code/configuration relationship.
+struct SavedPrintTransport:Codable {
+    let gcode:String,package:String,configuration:String
+    let plate:Int?
+    static func save(gcode:URL,package:URL,configuration:URL,plate:Int=1) throws {
+        let record=Self(gcode:gcode.lastPathComponent,package:package.lastPathComponent,configuration:configuration.lastPathComponent,plate:plate)
+        try JSONEncoder().encode(record).write(to:configuration.deletingLastPathComponent().appendingPathComponent("paths.json"),options:.atomic)
+    }
+    static func restore(for source:URL) throws ->(gcode:URL,package:URL,configuration:URL,plate:Int)? {
+        let folder=source.deletingLastPathComponent(),transport=folder.appendingPathComponent(".transport")
+        let index=transport.appendingPathComponent("paths.json")
+        let record:Self
+        if FileManager.default.fileExists(atPath:index.path) {
+            let data=try Data(contentsOf:index);guard data.count<16*1024 else {throw ViewerError.invalid("Die gespeicherte Druckzuordnung ist beschädigt.")}
+            record=try JSONDecoder().decode(Self.self,from:data)
+        } else {
+            let files=(try? FileManager.default.contentsOfDirectory(at:folder,includingPropertiesForKeys:nil)) ?? []
+            let configs=(try? FileManager.default.contentsOfDirectory(at:transport,includingPropertiesForKeys:nil))?.filter {$0.pathExtension.lowercased()=="3mf"} ?? []
+            let packages=files.filter {$0.pathExtension.lowercased()=="3mf"},codes=files.filter {$0.pathExtension.lowercased()=="gcode"}
+            guard configs.count==1,packages.count==1,codes.count==1 else {return nil}
+            record=Self(gcode:codes[0].lastPathComponent,package:packages[0].lastPathComponent,configuration:configs[0].lastPathComponent,plate:1)
+        }
+        guard [record.gcode,record.package].contains(source.lastPathComponent) else {return nil}
+        guard [record.gcode,record.package,record.configuration].allSatisfy({!$0.isEmpty && !$0.contains("/") && !$0.contains("\\") && $0 != "." && $0 != ".."}) else {throw ViewerError.invalid("Die gespeicherte Druckzuordnung ist ungültig.")}
+        let gcode=folder.appendingPathComponent(record.gcode),package=folder.appendingPathComponent(record.package),config=transport.appendingPathComponent(record.configuration)
+        guard [gcode,package].allSatisfy({$0.resolvingSymlinksInPath().deletingLastPathComponent()==folder.resolvingSymlinksInPath()}),config.resolvingSymlinksInPath().deletingLastPathComponent()==transport.resolvingSymlinksInPath() else {throw ViewerError.invalid("Die gespeicherten Druckdateien liegen außerhalb ihrer Bibliothek.")}
+        let plan=try BambuPrintPackage.read(package,plate:record.plate ?? 1,expectedGCode:gcode);try plan.validateConfiguration(config)
+        return (gcode,package,config,record.plate ?? 1)
+    }
+}

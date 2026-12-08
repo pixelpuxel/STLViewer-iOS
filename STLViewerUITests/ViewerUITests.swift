@@ -117,6 +117,43 @@ final class ViewerUITests:XCTestCase {
         let reopened=XCTAttachment(screenshot:app.screenshot());reopened.name="Slicing-nach-Neustart";reopened.lifetime = .keepAlways;add(reopened)
     }
     /// Synthetic, locally seeded multi-plate Bambu-style archive; no printer commands sent.
+    func testSlicedFileOffersPinnedPrintButtonAndReopensWithTransport() {
+        continueAfterFailure=false
+        let app=XCUIApplication();app.launch()
+        let source=app.buttons["recentFile.STL-Slicing-Test.stl"].firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout:15));reveal(source,in:app);source.tap()
+        let slicer=app.buttons["openSlicer"];XCTAssertTrue(slicer.waitForExistence(timeout:15));slicer.tap()
+        let slice=app.buttons["Lokal slicen"];XCTAssertTrue(slice.waitForExistence(timeout:20));reveal(slice,in:app);slice.tap()
+        XCTAssertTrue(app.navigationBars["Modell lokal slicen"].waitForNonExistence(timeout:120))
+        let print=app.buttons["sendToBambuPrinter"]
+        XCTAssertTrue(print.waitForExistence(timeout:20));XCTAssertTrue(print.isHittable)
+        let pinned=XCTAttachment(screenshot:app.screenshot());pinned.name="Sichtbarer-Druckversand-Button";pinned.lifetime = .keepAlways;add(pinned)
+        print.tap();XCTAssertTrue(app.navigationBars["An Drucker senden"].waitForExistence(timeout:15))
+        let account=app.buttons["Bambu-Konto verbinden"]
+        XCTAssertTrue(account.waitForExistence(timeout:15));account.tap()
+        XCTAssertTrue(app.textFields["Bambu-E-Mail"].waitForExistence(timeout:10))
+        app.navigationBars.buttons.element(boundBy:0).tap();app.buttons["Fertig"].tap()
+        app.terminate();app.launch()
+        let saved=app.buttons["recentFile.STL-Slicing-Test-Platte-1.gcode"].firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout:15));reveal(saved,in:app);saved.tap()
+        XCTAssertTrue(print.waitForExistence(timeout:20));XCTAssertTrue(print.isHittable)
+        let restored=XCTAttachment(screenshot:app.screenshot());restored.name="Druckversand-nach-erneutem-Oeffnen";restored.lifetime = .keepAlways;add(restored)
+    }
+    func testImportedSlicedArchiveOffersPrintPreparationAndSavedTransport() {
+        continueAfterFailure=false
+        let app=XCUIApplication();app.launch()
+        let source=app.buttons["recentFile.Transport-Test.3mf"].firstMatch
+        XCTAssertTrue(source.waitForExistence(timeout:15));reveal(source,in:app);source.tap()
+        let prepare=app.buttons["prepareBambuTransport"]
+        XCTAssertTrue(prepare.waitForExistence(timeout:20));XCTAssertTrue(prepare.isHittable);prepare.tap()
+        XCTAssertTrue(app.navigationBars["An Drucker senden"].waitForExistence(timeout:20))
+        XCTAssertTrue(app.buttons["Bambu-Konto verbinden"].exists)
+        let prepared=XCTAttachment(screenshot:app.screenshot());prepared.name="Importierte-3MF-Druckaufbereitung";prepared.lifetime = .keepAlways;add(prepared)
+        app.buttons["Fertig"].tap();app.terminate();app.launch()
+        let saved=app.buttons["recentFile.Transport-Test-Druckpaket.3mf"].firstMatch
+        XCTAssertTrue(saved.waitForExistence(timeout:15));reveal(saved,in:app);saved.tap()
+        XCTAssertTrue(app.buttons["sendToBambuPrinter"].waitForExistence(timeout:20))
+    }
     func testFilamentColoursAndSupportsRenderAndControlsAreReachable() {
         continueAfterFailure=false
         let app=XCUIApplication();app.launch()

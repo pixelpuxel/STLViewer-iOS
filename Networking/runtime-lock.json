@@ -1,0 +1,35 @@
+{
+  "module": {
+    "moduleVersion": "02.08.02.54",
+    "originalModuleSHA256": "bba49709c8dea14ba70251b43965646c0a5e2cde8fd133c64f764d425691bdf2",
+    "publicCertificateSHA256": "f504dc1c37bc9741b7a95198914e67f3f6f1d917b1e45eaa14b9e84eb7b51ec8",
+    "linuxPackages": [
+      "libc6 2.39-0ubuntu8.9 glibc 2.39-0ubuntu8.9",
+      "libgcc-s1 14.2.0-4ubuntu2~24.04.1 gcc-14 14.2.0-4ubuntu2~24.04.1",
+      "libstdc++6 14.2.0-4ubuntu2~24.04.1 gcc-14 14.2.0-4ubuntu2~24.04.1"
+    ],
+    "runtimeNetworkService": false
+  },
+  "payload": {
+    "version": 1,
+    "moduleVersion": "02.08.02.54",
+    "protocol": 5,
+    "files": {
+      "lib64/ld-linux-x86-64.so.2": "c20a2dc8917c755f02b94049356320fe1f62ac7d9f8994731f807d9df39302da",
+      "runtime/libbambu_networking.so": "bba49709c8dea14ba70251b43965646c0a5e2cde8fd133c64f764d425691bdf2",
+      "runtime/cloud-bridge": "69945514b9379ab8db5b9b895a3948fa98fde0df1ee2a8bbd681574dbc0398d9",
+      "runtime/cert/slicer_base64.cer": "f504dc1c37bc9741b7a95198914e67f3f6f1d917b1e45eaa14b9e84eb7b51ec8",
+      "etc/ssl/certs/ca-certificates.crt": "64e7c24b0536b525fb19b145768bd5e6e12ced0df3db837c34553ea789acd143",
+      "usr/lib/x86_64-linux-gnu/libc.so.6": "3a15d66867d83762c7f2f1e37359cb8f6c5743edb369c65285cb0b1c4f7498bf",
+      "usr/lib/x86_64-linux-gnu/libdl.so.2": "c2994527172cc23b7fb0f7d611b71e00a37da27af12c2e5e9e0dc1a742886c96",
+      "usr/lib/x86_64-linux-gnu/libgcc_s.so.1": "d93224d2b0dab4247598be683adca02f5cf00586f99c187579cd7e92058fb7cb",
+      "usr/lib/x86_64-linux-gnu/libm.so.6": "fce00b6f25f459cf4ae0b7fae4257909a1a8a86f9149e7c029a5d617baf1ccd0",
+      "usr/lib/x86_64-linux-gnu/libpthread.so.0": "90491a21ce44efcf3bd4b65ec82501c091d7ebe7f8d9b341dd01d721001d9ecd",
+      "usr/lib/x86_64-linux-gnu/libstdc++.so.6": "1fd75fe70354a416d75aef22bcae68c47bd25d20e2d0568c30b1a9838cf62f11",
+      "usr/lib/x86_64-linux-gnu/libnss_stlviewer.so.2": "1b4aa493eb01b293419dd89c0dc17be979e78d1c8fa9b1c64edf003faf44bf7c",
+      "etc/nsswitch.conf": "4842b62328b9e463dad638cf4b3a9c237ddc0ce7d48d81655bc747ac23e348ed"
+    }
+  },
+  "blinkRevision": "49d7b85cd76b880c3a249c09f2c29977be5bc58c",
+  "epollShimRevision": "18159584bb3d17e601b9315a7398ace018251bdc"
+}

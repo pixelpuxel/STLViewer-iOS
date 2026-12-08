@@ -1,0 +1,117 @@
+import SwiftUI
+
+struct BambuPrintSheet:View {
+    let packageURL:URL
+    let configurationURL:URL
+    var plate:Int=1
+    @EnvironmentObject private var cloud:BambuCloudStore
+    @EnvironmentObject private var printing:BambuPrintManager
+    @Environment(\.dismiss) private var dismiss
+    @State private var selectedPrinter=""
+    @State private var localError:String?
+    private var ownsPresentation:Bool {printing.matches(package:packageURL,configuration:configurationURL,plate:plate)}
+    private var supported:[BambuPrinter] {
+        cloud.printers.filter {["Bambu Lab X1 Carbon","Bambu Lab H2D","Bambu Lab H2C","Bambu Lab X2D"].contains(BambuDispatchDescriptor.canonicalMachine($0.model))}
+    }
+    var body:some View {
+        NavigationStack {
+            Form {
+                if printing.hasUncertainReceipt && (!printing.connectionActive || printing.phase == .unknown || !ownsPresentation) {
+                    Section("Vorheriger Versand") {
+                        Text("Der letzte Druckstart ist nicht eindeutig bestätigt. Prüfe den Drucker, damit kein Auftrag doppelt gestartet wird.").foregroundStyle(.orange)
+                        Toggle("Drucker geprüft – erneut vorbereiten",isOn:$printing.acknowledgedUncertain)
+                    }
+                }
+                Section("Druckdatei") {
+                    Text(packageURL.deletingPathExtension().lastPathComponent).font(.headline)
+                    if ownsPresentation,let descriptor=printing.descriptor {LabeledContent("Geslict für",value:descriptor.machine);LabeledContent("Druckplatte",value:bedName(descriptor.bedType))}
+                    Text("Slicing und Aufbereitung bleiben auf deinem Gerät. Die Übertragung geht direkt an Bambu und den gewählten Drucker.").font(.caption).foregroundStyle(.secondary)
+                }
+                if cloud.credentials==nil {
+                    Section {NavigationLink("Bambu-Konto verbinden") {BambuCloudView()}}
+                } else {
+                    Section("Drucker") {
+                        if supported.isEmpty {Text("Kein unterstützter Drucker im Konto gefunden.").foregroundStyle(.secondary)}
+                        Picker("Drucker",selection:$selectedPrinter) {
+                            Text("Bitte auswählen").tag("")
+                            ForEach(supported) {printer in Text(printer.name+(printer.online ? "":" · Offline")).tag(printer.id)}
+                        }.disabled(printing.connectionActive)
+                        if let printer=supported.first(where:{$0.id==selectedPrinter}) {LabeledContent("Modell",value:printer.model)}
+                        if printing.connectionActive && !ownsPresentation {Text("In einem anderen Fenster wird bereits ein Druckauftrag vorbereitet oder übertragen.").foregroundStyle(.secondary)}
+                        if !printing.connectionActive {
+                            Button("Drucker verbinden") {
+                                guard let printer=supported.first(where:{$0.id==selectedPrinter}) else {return}
+                                printing.connect(packageURL:packageURL,configuration:configurationURL,plate:plate,printer:printer,cloud:cloud)
+                            }.disabled(supported.first(where:{$0.id==selectedPrinter})?.online != true).accessibilityIdentifier("connectPrintModule")
+                        }
+                        if ownsPresentation,printing.phase == .connecting {ProgressView(printing.message);Text("Die erste Verbindung benötigt etwas Zeit. Du kannst die Filamente bereits prüfen.").font(.caption).foregroundStyle(.secondary)}
+                        else if ownsPresentation,!printing.message.isEmpty {Text(printing.message).foregroundStyle(printing.phase == .confirmed ? .green:.secondary)}
+                        if ownsPresentation,printing.phase == .ready {Button("Belegung aktualisieren") {printing.refreshInventory()}}
+                        NavigationLink("Bambu-Konto & Drucker") {BambuCloudView()}
+                    }
+                    if ownsPresentation,let descriptor=printing.descriptor {
+                        let pre=try? printing.preflight()
+                        Section("Filamente · AMS-Zuordnung") {
+                            ForEach(descriptor.filaments.indices,id:\.self) {index in
+                                let filament=descriptor.filaments[index]
+                                let id=filament["id"] as? String ?? String(index)
+                                let row=pre?.rows.first(where:{$0["id"] as? String==id}) ?? [:]
+                                let selected=row["selectedSlotId"] as? String ?? ""
+                                VStack(alignment:.leading,spacing:10) {
+                                    HStack {
+                                        Circle().fill(swatch(filament["color"] as? String ?? "")).frame(width:18,height:18)
+                                        Text("Filament \((Int(id) ?? index)+1) · \(filament["type"] as? String ?? "")").font(.headline)
+                                    }
+                                    Picker("AMS-Fach",selection:Binding(get:{selected},set:{printing.select(filament:id,slot:$0)})) {
+                                        Text("Bitte auswählen").tag("")
+                                        ForEach((pre?.slots ?? []).indices,id:\.self) {i in
+                                            let slot=pre!.slots[i]
+                                            Text("\(slot["label"] as? String ?? "AMS") · \(slot["material"] as? String ?? "")").tag(slot["id"] as? String ?? "")
+                                        }
+                                    }.accessibilityIdentifier("amsMapping.\(id)")
+                                    if let slot=pre?.slots.first(where:{$0["id"] as? String==selected}) {
+                                        HStack {Text("Eingelegte Farbe").font(.caption);Circle().fill(swatch(slot["color"] as? String ?? "")).frame(width:18,height:18)}
+                                        Toggle("Abweichende Farbe verwenden",isOn:Binding(get:{printing.assignments.first(where:{$0["filamentId"] as? String==id})?["confirmColorChange"] as? Bool==true},set:{printing.confirmColour($0,filament:id,slot:selected)})).font(.subheadline)
+                                        if row["savedProfileConfirmationAvailable"] as? Bool==true {
+                                            Toggle("Geslictes Dateiprofil unverändert verwenden",isOn:Binding(get:{row["savedProfileConfirmed"] as? Bool==true},set:{value in do {try printing.confirmProfile(value,filament:id,slot:selected)} catch {localError=error.localizedDescription}})).font(.subheadline)
+                                            Text("Temperaturen und Materialeinstellungen bleiben aus dieser Druckdatei erhalten. Bei einem anderen Material mit dessen Profil neu slicen.").font(.caption).foregroundStyle(.secondary)
+                                        }
+                                    }
+                                }.padding(.vertical,6)
+                            }
+                            ForEach(pre?.issues ?? [],id:\.self) {Text($0).font(.caption).foregroundStyle(.orange)}
+                        }.disabled(printing.phase != .ready && printing.phase != .connecting)
+                        Section("Druckoptionen") {
+                            Toggle("Druckbett nivellieren",isOn:$printing.options.bedLeveling)
+                            Toggle("Fluss kalibrieren",isOn:$printing.options.flowCalibration)
+                            Toggle("Vibrationen kalibrieren",isOn:$printing.options.vibrationCalibration)
+                            Toggle("Erste Schicht prüfen",isOn:$printing.options.firstLayerInspection)
+                            Toggle("Zeitraffer aufnehmen",isOn:$printing.options.timelapse)
+                            if descriptor.machine != "Bambu Lab X1 Carbon" {Toggle("Düsenversatz kalibrieren",isOn:$printing.options.offsetCalibration)}
+                        }.disabled(printing.phase != .ready)
+                        Section {
+                            Button {printing.startPrint(expectedPackage:packageURL,configuration:configurationURL,plate:plate)} label:{Label("Jetzt drucken",systemImage:"printer.fill").font(.headline).frame(maxWidth:.infinity,minHeight:44)}
+                                .disabled(printing.phase != .ready || pre?.valid != true).accessibilityIdentifier("startBambuCloudPrint")
+                            Text("Startet den Druck auf \(printing.printer?.name ?? "dem gewählten Drucker"). Druckplatte und Filamente vorher prüfen.").font(.caption).foregroundStyle(.secondary)
+                        }
+                    }
+                }
+                if let error=localError ?? (ownsPresentation ? printing.error:nil) {Section {Text(error).foregroundStyle(.orange)}}
+                if ownsPresentation && printing.connectionActive && ![.accepted,.confirmed].contains(printing.phase) {
+                    Section {Button(printing.hasPassedStartGate ? "Übertragung abbrechen":"Verbindung beenden",role:.destructive) {printing.cancel()}}
+                }
+            }
+            .navigationTitle("An Drucker senden").navigationBarTitleDisplayMode(.inline)
+            .toolbar {ToolbarItem(placement:.confirmationAction) {Button("Fertig") {if ownsPresentation && !printing.hasPassedStartGate {printing.cancel()};dismiss()}.disabled(ownsPresentation && (printing.phase == .checking || printing.phase == .sending))}}
+            .interactiveDismissDisabled(ownsPresentation && (printing.phase == .checking || printing.phase == .sending))
+             .task {
+                if cloud.credentials != nil,(cloud.printers.isEmpty || cloud.userID==nil) {await cloud.refresh()}
+                if selectedPrinter.isEmpty {selectedPrinter=printing.printer?.id ?? supported.first(where:{$0.online})?.id ?? ""}
+            }
+            .onChange(of:cloud.credentials?.token) {_,_ in if !printing.ownsAccount {printing.cancel()}}
+            .onDisappear {if ownsPresentation && !printing.hasPassedStartGate {printing.cancel()}}
+        }.preferredColorScheme(.dark)
+    }
+    private func swatch(_ value:String)->Color {let c=rgba(value);return Color(red:Double(c.x),green:Double(c.y),blue:Double(c.z))}
+    private func bedName(_ value:String)->String { ["hot_plate":"Glatte PEI-Platte","textured_plate":"Strukturierte PEI-Platte","cool_plate":"Cool Plate","eng_plate":"Engineering Plate","supertack_plate":"SuperTack","3d_effect_plate":"3D-Effekt-Platte"][value] ?? value }
+}

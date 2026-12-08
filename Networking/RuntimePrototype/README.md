@@ -1,36 +1,60 @@
-# Lokaler Original-SDK-Prototyp (noch nicht in der App)
+# Lokale Original-Bambu-Netzwerklaufzeit
 
-Dieser getrennte Versuch führt das unveränderte originale Linux-Netzwerkmodul innerhalb eines JIT-freien x86-64-Interpreters auf dem Gerät aus. Es gibt keinen Server zur Laufzeit. Proprietäre Module, Linux-Laufzeitdateien und Zugangsdaten sind nicht Bestandteil dieses Quellordners.
+Stand des Quellcodes zu 1.0.1 (15), 8. Dezember 2026. Das unveränderte originale Linux-Netzwerkmodul 02.08.02.54 läuft im iPhone-/iPad-Prozess über einen JIT-freien x86-64-Interpreter. Slicing, Paketaufbereitung, Filamentregeln und Netzwerkausführung bleiben auf dem Gerät. Bambu-Konto und Druckauftrag kommunizieren unmittelbar mit Bambu. Docker dient ausschließlich dem Bauen der Linux-Dateien auf dem Entwicklerrechner.
 
-## Tatsächlich geprüft, 8. Dezember 2026
+## Geprüfter Stand
 
-- Blink-Revision `49d7b85cd76b880c3a249c09f2c29977be5bc58c`, ISC-Lizenz: https://github.com/jart/blink.
-- Geprüfte Originalressource: Linux-Netzwerkmodul 02.08.02.54. JIT und Prozess-Fork bei der Konfiguration abgeschaltet. Reine Interpretation mit virtueller 4-KiB-Gastadressierung.
-- Interpreterkern für arm64-iOS-Simulator und arm64-iPhoneOS kompiliert. Geräteausführung ist damit nicht bewiesen.
-- Originale Linux-Bibliothek im iOS-Simulator geladen und `bambu_network_create_agent` erfolgreich aufgerufen. `AgentProbe.cpp` verwendet kein Konto und ruft weder Netzwerkstart noch Anmelde- oder Druckfunktionen auf.
-- Ein erster Aufruf als Bibliothek kehrte zweimal nach einem Linux-Testprogramm zum Host zurück. Nach Agent-Erzeugung scheiterte dieser erste Lauf an der internen SIGSYS-Threadunterbrechung. Der getrennte Folgeversuch mit gezielter Wake-Signalbehandlung und virtueller Gastsigaction-Tabelle erzeugte anschließend ebenfalls den Originalagenten und kehrte erfolgreich zum Host zurück (`HOST_RETURNED_AFTER_AGENT=0`). Vollständige App-Isolation bleibt separat zu prüfen. Der frische optimierte Reproduktionsbau bestand denselben vollständigen Ablauf in 114,5 Sekunden. Auch der saubere iPhoneOS-Neubau bestand; auf einem physischen Gerät wurde nichts ausgeführt.
+- Saubere iPhoneOS- und iOS-Simulator-Bauten mit allen veröffentlichten Anpassungen.
+- Originalmodul geladen, Originalagent erzeugt, Kontoidentität geprüft, Cloud-Broker verbunden, Zertifikatsinitialisierung und H2C-Bereitmeldung über den eingebetteten C-Einstieg erfolgreich (`DW_READY`, Rückgabe 0).
+- Der produktive native MQTT-Client erhält dabei aktuelle AMS- und Wechseldüsenbestände. Ein Drucker mit `FAILED` und Fehler wird gesperrt.
+- 24 Offline-Vertragsfälle für GO5, Druckoptionen, Platten, Düsenabfrage, UUID-gebundenen Abbruch und fehlerhafte Eingaben bestanden. Fake-Modul und synthetische Dateien lösen keine Netzwerk-/Druckeraktion aus.
+- Wiederholte kontofreie Gastläufe prüfen Futex-Fristen, Signalrahmen, sekundäres `exit_group`, virtuelle Threadsignale, epoll (Level/Edge/One-shot) sowie VFS-gebundenes statfs. Host-Arbeitsverzeichnis, Deskriptoren und Deskriptoranzahl bleiben erhalten.
+- iPhone-/iPad-UI: erzeugte und importierte geslicte 3MF öffnen den Versanddialog; Paket/G-Code/Konfiguration und Plattennummer bleiben nach erneutem Öffnen erhalten. Farben und Stützen sind tatsächlich gerendert geprüft.
 
-Die vorherigen glibc-Heapfehler wurden im Emulator behoben: Bei abgeschalteter linearer Abbildung müssen `brk` und die ELF-Hilfswerte die virtuelle Gastseitengröße verwenden, nicht die größere Apple-Hostseitengröße. Die Bibliothek selbst wurde nicht gepatcht. Für iOS verwendet die Interpreter-Zufallsquelle `arc4random_buf`; nicht verfügbare Systemzeitänderung bleibt abgeschaltet.
+**Ein physischer Datei-Upload und Druckstart sind noch nicht bestätigt.** Dafür müssen konkrete Datei, Drucker und freie Druckplatte gewählt werden. SDK-Bereitschaft ist kein Beleg eines gestarteten Drucks. Geräteausführung auf physischem iPhone/iPad und Apple Pencil bleiben vom Simulatornachweis getrennt.
+
+## Quellen und Grenzen
+
+- [Blink](https://github.com/jart/blink), ISC, Revision `49d7b85cd76b880c3a249c09f2c29977be5bc58c`.
+- [epoll-shim](https://github.com/jiixyj/epoll-shim), MIT, Revision `18159584bb3d17e601b9315a7398ace018251bdc`. Statisch eingebunden, ohne globale Systemfunktions-Interposition.
+- Ubuntu-Linux-Laufzeit: glibc/libc6 `2.39-0ubuntu8.9`, libgcc-s1/libstdc++6 `14.2.0-4ubuntu2~24.04.1`. Lizenztexte stehen in `STLViewer/SlicingLicenses`. Zugehörige Paketquellen: [glibc](https://launchpad.net/ubuntu/+source/glibc/2.39-0ubuntu8.9), [GCC 14](https://launchpad.net/ubuntu/+source/gcc-14/14.2.0-4ubuntu2~24.04.1).
+- Das originale Bambu-Netzwerkmodul ist proprietär. Bambu Studio bezeichnet den optionalen Netzwerkbaustein selbst als nicht frei. Dieser Quellordner verteilt weder den Baustein noch seine privaten Schlüssel oder Kontodaten. Die AGPL-Freigabe des App-/Slicer-Quellcodes ist keine Aussage über Lizenzrechte am Originalmodul.
+- SHA-256 des unveränderten Moduls: `bba49709c8dea14ba70251b43965646c0a5e2cde8fd133c64f764d425691bdf2`. Öffentliche Hersteller-CA aus dem gepinnten Bambu-Studio-Quellcode: `f504dc1c37bc9741b7a95198914e67f3f6f1d917b1e45eaa14b9e84eb7b51ec8`.
+
+Es gibt keinen Download ausführbarer Module nach der Installation, keinen JIT und keinen Prozess-Fork. Das Gastdateisystem enthält nur die mitgelieferten Ressourcen und privaten App-Arbeitsdateien. Es wird kein Host-Wurzelverzeichnis eingeblendet. Gastdateinummern werden über VFS auf erworbene Hostreferenzen abgebildet; Gast-Stop-/Kill-Signale erreichen keinen fremden Hostprozess. Bei nicht beendbaren Gastthreads wird die Laufzeit gesperrt, statt den App-Prozess zu beenden.
+
+Die Kompatibilität umfasst die tatsächlich benötigten und geprüften Linux-Aufrufe; sie ist keine vollständige Linux-Implementierung. Die erste Originalmodul-Verbindung dauert im Interpreter mehrere Minuten. Neue Original-SDK-Versionen benötigen erneute ABI-, Laufzeit- und Versandprüfung.
 
 ## Reproduktion
 
-`AgentProbe.cpp` mit einem Linux-x86-64-C++-Compiler und `-ldl` bauen. Ein privates Gastwurzelverzeichnis benötigt den zugehörigen ELF-Loader, glibc, libstdc++, libgcc sowie das unveränderte Originalmodul unter `/probe/libbambu_networking.so`, den Agent-Probe unter `/probe/linux-agent-probe` und ein leeres `/probe/config`. Das separate Linux-Hello-World muss `/probe/linux-hello` sein. Keine bestehende Kontositzung in diese Umgebung kopieren.
-
-`build-probe.py` übernimmt einen sauberen, exakt gepinnten Blink-Checkout in eine neue isolierte Build-Kopie, konfiguriert ohne JIT/Fork, wendet nur die dokumentierten Plattformkorrekturen an und baut den EmbeddedProbe für den gewünschten SDK. Es installiert nichts auf dem Host und lädt kein proprietäres Modul herunter. GNU Make >= 4 ist ein Build-Werkzeug; kein Laufzeitdienst.
+Voraussetzungen: vollständiges Xcode, Python 3, Git, GNU Make ≥4, CMake aus `build/slicer-tools` wie im Slicing-Bau, Docker als Buildwerkzeug und eine rechtmäßig bezogene unveränderte Original-SDK-ZIP der genannten Version. Keine bestehende Kontokonfiguration in Build-Verzeichnisse kopieren.
 
 ```sh
+# Einmalige reine Build-Umgebung; kein laufender Dienst:
+docker build -f Networking/RuntimePrototype/LinuxBuild.Dockerfile \
+  -t stlviewer-linux-runtime:ubuntu24 Networking
+python3 Networking/RuntimePrototype/build-linux-payload.py \
+  --sdk-zip /Pfad/zum/originalen-linux-sdk.zip \
+  --certificate /Pfad/zu/BambuStudio/resources/cert/slicer_base64.cer \
+  --guest-root build/clean-linux-root
+
+# Je SDK eine neue gepinnte, isolierte Interpreter-Baukopie:
 python3 Networking/RuntimePrototype/build-probe.py \
-  --blink-source /Pfad/zum/gepinnten/blink \
-  --make /Pfad/zu/gmake --sdk iphonesimulator
-# Danach nur in einem eigenen Simulator:
-xcrun simctl spawn --standalone SIMULATOR_UUID /Pfad/zum/EmbeddedProbe \
-  /Pfad/zum/privaten/Gastwurzelverzeichnis /probe/linux-hello /probe/linux-agent-probe
+  --blink-source /Pfad/zum/blink-checkout --make /Pfad/zu/gmake \
+  --sdk iphonesimulator --isolated-vfs
+python3 Networking/RuntimePrototype/build-core.py \
+  --built-source /ausgegebener/iphonesimulator-baupfad --sdk iphonesimulator
+# Dieselben zwei Schritte für --sdk iphoneos wiederholen.
 ```
 
-## Noch erforderlich vor App-Einbau
+`build-probe.py` übernimmt den exakt gepinnten Blink-Stand, schaltet JIT/Fork ab und wendet Futex-, DNS-, Einbettungs-, Signal-, Thread-, epoll- und Speicheradapter in definierter Reihenfolge an. epoll-shim wird aus der genannten unveränderten Revision gebaut. Linux-Abhängigkeiten und deren tatsächlich verwendete Paketversionen werden beim Payload-Bau erfasst. Der getestete Release-Lock steht in `Networking/runtime-lock.json`. Neuere Ubuntu-Pakete sind ein neuer Laufzeitstand und müssen erneut geprüft werden.
 
-Der Standalone-Proof ist kein vollständiger eingebetteter Drucktransport. Prozessweite Hostoperationen des Emulators (Signale, Timer, Verzeichnis, Ressourcenlimits, Exec/Exit) müssen isoliert oder gesperrt werden; die Threadbeendigung darf insbesondere keinen SIGKILL gegen den App-Prozess auslösen. Private Kanäle brauchen eigene Deskriptoren statt der App-Standardein-/ausgabe. Unbekannte SDK-Ausgaben dürfen weder Sitzungstoken noch signierte URLs protokollieren.
+Für netzwerkfähige Simulatorprüfungen einen eigenen gebooteten Simulator und normales `simctl spawn` verwenden. `--standalone` besitzt in dieser Umgebung keinen funktionierenden Mach-Bootstrap für den nativen Namensauflöser. `RuntimeInputHarness.c` reicht nur Pfade auf argv weiter; Kontoanmeldung kommt ausschließlich über einen privaten Eingabekanal. Das separate `ReadOnlyAccountHarness.swift` akzeptiert ausschließlich `--check`, liest nur gebundene Drucker und kann keinen GO-Auftrag senden.
 
-Die gezeigte Agent-Erzeugung prüft die stabile `std::string`-Agent-ABI; sie beweist keine passende `PrintParams`-Struktur für einen Druckstart. SDK-Version und exakt dazugehöriger Header müssen vor Übernahme der DruckWerk-Bridge gemeinsam fixiert werden. Insbesondere wird Cloud-Versand für X2D dadurch nicht als geprüft behauptet.
+## Aufträge und Datenschutz
 
-Danach folgen der tatsächlich eingebettete App-Test, Sitzung mit zutreffender STL-Viewer-Identität, Zertifikatsinitialisierung, unveränderlich gebundene Datei-/Drucker-/Düsen-/AMS-Daten, Übertragung und dauerhaft unterscheidbarer Startstatus. DruckWerks Bridge verwendet an einigen Stellen Desktop-Identitätsheader; diese werden nicht ungeprüft als STL-Viewer-Identität übernommen. Ein Originalmodul darf nicht allein aufgrund der AGPL-Freigabe des Slicers als frei redistribuierbar behandelt werden. Hersteller- und Apple-Verteilungsvorgaben bleiben für eine Auslieferung gesondert zu prüfen. Keine Integrations-E-Mail und kein eigener Server werden hierdurch angelegt.
+Der App-Manager bindet Originalbytes/Prüfsummen, Platte, Maschinenmodell, Druckfläche, Düsen und aktuelle AMS-Zuordnung an die Auswahl. H2C/Vortek erhält vor GO eine zur aktuellen Sitzung gehörende Düsenantwort. Profil-/Farbabweichungen brauchen eine ausdrückliche Auswahl; Vorschaufarben verändern keinen G-Code. Verschiedene iPad-Fenster können nicht über den Versanddialog einer anderen Datei deren Auftrag starten.
+
+Ein lokaler Beleg wird vor GO geschrieben. Nach möglichem Versand gibt es keine automatische Wiederholung mit neuer Identität. SDK-Erfolg bedeutet Übergabe; erst eine frische Meldung mit dem genauen Auftragsnamen gilt als Druckerbestätigung. Unklare oder noch nicht bestätigte Übergaben müssen vor einem weiteren Vorbereiten vom Nutzer geprüft werden.
+
+Anmeldung und Herstellerantworten werden weder als URL/Argument/Umgebungsvariable noch als Quellartefakt gespeichert. Der App-Schlüsselbund schützt die Sitzung. Moduldateien und Belege liegen geschützt und ohne Backup im privaten App-Bereich. Ein Build-Manifest erlaubt ausschließlich die vorgesehenen Binär-/CA-/NSS-Ressourcen; keine Kontokonfiguration, Protokolle oder Zertifikatscaches aus Tests gelangen ins Paket.

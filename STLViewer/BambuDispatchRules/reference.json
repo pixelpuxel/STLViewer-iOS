@@ -1,0 +1,14 @@
+{
+  "source": "DruckWerk production/src; user-authorized local port",
+  "files": {
+    "filament-colors.js": "39955c41356ac57ee827b3f5753526775b15811b5f575e87a5c0d7fdf2567116",
+    "filament-mapping.js": "fbef3636eaf23634d54921bf0a0ce9b0d625faa24aef79f2b865a6402ac66582",
+    "nozzle-mapping.js": "0af835cabb27e5f6580589fc118c1cb921f45272a4c03457b89126560b98d4a8"
+  },
+  "localChanges": {
+    "nozzle-mapping.js": {
+      "sha256": "d9b8901867935f1870198f37b59fb18ddea31f1679a4836d614306921b484b8a",
+      "reason": "Accept all four diameters already enumerated by deviceNozzleCandidates and emitted in native slice metadata; no default diameter inferred."
+    }
+  }
+}

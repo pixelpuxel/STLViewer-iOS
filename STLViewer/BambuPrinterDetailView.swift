@@ -47,7 +47,7 @@ struct BambuPrinterDetailView:View {
                 }
             }
             Section("Druckversand") {
-                Text("Direkter Cloud-Druck ist noch nicht verfügbar. Der Druckstart benötigt zusätzlich die von Bambu akzeptierte App-Signierung. Lokal geslicte Druckpakete kannst du im Viewer als 3MF exportieren.").font(.subheadline)
+                Text("Öffne deine Datei im Viewer und wähle nach dem Slicing „An Drucker senden“. Bei einer bereits geslicten 3MF-Datei zuerst die gewünschte Druckplatte anzeigen. Vor dem Start werden Drucker, Düsen und AMS-Zuordnung geprüft.").font(.subheadline)
             }
             }
         }

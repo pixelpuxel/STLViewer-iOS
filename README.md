@@ -6,7 +6,7 @@ Native SwiftUI-App zum Anzeigen von STL, OBJ/MTL einschließlich Bildtexturen in
 
 Der eingebettete originale Bambu-Studio-FFF-Kern erzeugt G-Code auf dem Gerät. Unabhängige iOS-Portierung, kein Produkt von Bambu Lab. Originalmodelle, Projektprofile, Objektbemalung und Modifikatoren bleiben im nativen 3MF-Import erhalten. Plattenauswahl, Fortschritt, Abbruch, Schichtvorschau, Stützenfilter und vollständiger G-Code-Export sind enthalten. Standardprofile für H2C, H2D, X1 Carbon und X2D sind offline gebündelt. Eine bereits geslicte 3MF benötigt für erneutes Slicing weiterhin Modellgeometrie.
 
-Der direkte Druckstart über ein Bambu-Konto ist noch nicht verfügbar. Kein physischer Drucktest wurde ausgeführt. STL Viewer sendet keine Druckaufträge. Obergrenzen und Architektur stehen in [Slicing/README.md](Slicing/README.md).
+Der direkte Bambu-Cloud-Versand ist ab Build 15 als Beta integriert. Ein physischer Druckstart wurde noch nicht bestätigt. Konto, Cloud-Broker, Zertifikatsinitialisierung und H2C-Bereitmeldung wurden auf der lokalen Original-SDK-Laufzeit live geprüft. Obergrenzen und Architektur stehen in [Slicing/README.md](Slicing/README.md).
 
 ## Einstellungen und Bambu-Konto
 
@@ -14,9 +14,9 @@ Der direkte Druckstart über ein Bambu-Konto ist noch nicht verfügbar. Kein phy
 
 Der lokale Slicer erzeugt G-Code, ein geslictes Bambu-3MF-Druckpaket ohne Quellgeometrie und eine getrennte Transportkonfiguration ohne ausführbaren G-Code. Die Bibliothek prüft übereinstimmende Bytes/Metadaten und speichert alles gemeinsam. Das Druckpaket lässt sich teilen und wieder öffnen. Materialfarben und H2-Düsenwerte kommen aus der effektiven Slicing-Konfiguration, nicht aus Dateinamen oder geschätzten Gerätewerten.
 
-Optional: unmittelbare Bambu-Anmeldung per Passwort oder E-Mail-Code, Druckerliste sowie native TLS/MQTT-Verbindung zum ausgewählten Drucker für Status und AMS-Meldungen. Konto/Region/Token werden gerätegebunden im iOS-Schlüsselbund gespeichert, Passwörter nicht dauerhaft. Der Entwickler betreibt keinen Proxy. Teilmeldungen erneuern nicht stillschweigend die Gültigkeit alter AMS-/Düsenbestände. Die Tests verwenden kontrollierte Antworten; ein Live-Konto- oder Drucktest wird damit nicht behauptet.
+Optional: unmittelbare Bambu-Anmeldung per Passwort oder E-Mail-Code, Druckerliste sowie native TLS/MQTT-Verbindung zum ausgewählten Drucker für Status und AMS-Meldungen. Konto/Region/Token werden gerätegebunden im iOS-Schlüsselbund gespeichert, Passwörter nicht dauerhaft. Der Entwickler betreibt keinen Proxy. Teilmeldungen erneuern nicht stillschweigend die Gültigkeit alter AMS-/Düsenbestände. Die Regressionstests verwenden kontrollierte Antworten; der separat dokumentierte Live-Test bestätigt Konto und Original-SDK-Bereitschaft am H2C. Ein Druckstart ist damit nicht bestätigt.
 
-**Der direkte Cloud-Druckstart ist weiterhin nicht implementiert.** Der vorhandene proprietäre macOS-Netzwerkbaustein wurde nicht als funktionierendes iOS-SDK eingebettet. Details zum tatsächlich ausgeführten, von der Modulinitialisierung zurückgewiesenen Adapterversuch und zu den separat funktionierenden nativen Komponenten: [Native Bambu-Anbindung](docs/native-bambu-network.md). Keine Integration über einen eigenen Server und keine Integrations-E-Mail.
+**Cloud-Versand in Build 15:** Nach lokalem Slicing oder beim Anzeigen einer geslicten 3MF-Druckplatte führt „An Drucker senden“ zur Druckerauswahl, aktuellen AMS-Belegung, Düsenprüfung und ausdrücklichen Druckbestätigung. Das unveränderte Linux-Originalmodul läuft über einen JIT-freien lokalen Interpreter im App-Prozess; Slicing und Aufbereitung bleiben auf dem Gerät. Die erste Verbindung dauert mehrere Minuten. Die tatsächliche Dateiübertragung und der physische Jobstart bleiben bis zum konkreten Hardwaretest unbestätigt. Kein eigener Laufzeitserver und keine Integrations-E-Mail. Details und reproduzierbare Kompatibilitätsprüfungen: [Original-SDK-Laufzeit](Networking/RuntimePrototype/README.md).
 
 Netzwerkverträge auf macOS ohne Bambu-Konto prüfen: `bash scripts/test-native-network.sh`. Paket-/Speicherprüfung mit dem echten iOS-Simulator-Code, auch ohne gebootete Oberfläche: `python3 scripts/test-native-print-package.py --device <eigene-Simulator-UUID>`. Die verwendeten Druck-/Materialdaten sind synthetische Fixtures. Der optionale Schalter `--druckwerk-worker <Pfad>` vergleicht Pakete mit dem dort vorhandenen lesenden Parser; er ist keine Laufzeitabhängigkeit der App.
 
@@ -26,9 +26,9 @@ Ab Build 13 werden erfolgreiche Code-Versandbestätigungen ohne JSON-Inhalt rich
 
 Die Prüfung verwendet URLProtocol-Antworten und einen iPhone-UI-Test mit einer ungültigen Testadresse; sie verschickt keine echte E-Mail und löst keine Druckeraktion aus.
 
-## Getrennter lokaler Netzwerkprototyp
+## Lokale Netzwerklaufzeit
 
-Nicht im TestFlight-Build 11 enthalten: [RuntimePrototype](Networking/RuntimePrototype) führt das unveränderte originale Linux-Netzwerkmodul über einen JIT-freien Interpreter lokal aus. Im iOS-Simulator sind Modulinitialisierung, Agent-Erzeugung und Rückkehr zum eingebetteten Host geprüft. Kontoverbindung und Druckversand sind darüber noch nicht geprüft. Die erforderliche Isolation gegenüber dem App-Prozess und die Verteilung sind offen; das ist kein bereits eingebauter Cloud-Druckstart. Proprietäre Module und Kontodaten werden nicht mit diesem Quellversuch verteilt.
+[RuntimePrototype](Networking/RuntimePrototype) enthält die Quellen und Bauadapter der jetzt integrierten lokalen Laufzeit. 24 Offline-Versandverträge sowie wiederholte Gast-/Host-Isolationstests sind bestanden. Die neue H2C-Kontoverbindung liefert aktuelle AMS- und Wechseldüsenbestände und erreicht Original-SDK-Bereitschaft. Das ist kein Nachweis eines physischen Druckstarts. Originalmodul, Kontodaten und private Zertifikatscaches sind nicht Bestandteil dieses öffentlichen Repositorys. Für einen vollständigen Neubau wird eine rechtmäßig bezogene Original-SDK-Kopie benötigt; die Runtime-Anleitung beschreibt ihre prüfsummengebundene Übernahme. GNU-/ISC-/MIT-Quellen und Lizenzhinweise sind referenziert bzw. enthalten.
 
 ## Aus Quellcode bauen
 
@@ -41,6 +41,7 @@ git clone https://github.com/bambulab/BambuStudio.git ../BambuStudio
 git -C ../BambuStudio checkout 23a33758933e712c6041e1f8f135f7d6b50004aa
 python3 Slicing/build-engine.py --sdk iphoneos --jobs 2
 python3 Slicing/build-engine.py --sdk iphonesimulator --jobs 2
+# Danach Netzwerklaufzeit und Payload gemäß Networking/RuntimePrototype/README.md bauen.
 ruby scripts/project.rb
 open STLViewer.xcodeproj
 ```
@@ -69,3 +70,13 @@ Filament-Vorschaufarben, korrekt gelesene Bambu-Fußzeilen-/Projektpaletten sowi
 orange hervorhebbare und ausblendbare Stützen. 20 Modelltests sowie Farb-,
 Stützen-, Drahtgitter- und Vollbildprüfungen auf iPhone/iPad bestanden.
 Der eigenständige Netzwerk-Prototyp ist weiterhin nicht in diesem Build enthalten.
+
+
+Stand des Quellcodes 1.0.1 (15): persistente ausgewählte Druckplatte, gemeinsame
+Prüfsummenbindung für Paket/G-Code/Konfiguration, UUID-Abbruch und lokaler
+Versandbeleg. Bei unklarer oder noch nicht bestätigter Übergabe wird ein weiterer
+Versuch erst nach Prüfung des Druckers freigegeben. Verschiedene iPad-Fenster sind
+an ihre jeweilige Datei gebunden. 14 Slicer-/Regeltests, zwei gezielte Transport- und
+Speicherprüfungen sowie Import-/Darstellungs-UI-Tests auf iPhone/iPad bestanden.
+Die tatsächliche TestFlight-Verfügbarkeit wird getrennt nach Apples Verarbeitung
+geprüft. Ein physischer Druckstart wurde noch nicht ausgeführt.

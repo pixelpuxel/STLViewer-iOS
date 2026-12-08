@@ -4,8 +4,10 @@ import UniformTypeIdentifiers
 @main @MainActor struct STLViewerApp: App {
     @StateObject private var cloud=BambuCloudStore()
     @StateObject private var preferences=SlicerPreferences()
-    var body: some Scene {WindowGroup {ContentView().environmentObject(cloud).environmentObject(preferences)}}
+    @StateObject private var printing=BambuPrintManager()
+    var body: some Scene {WindowGroup {ContentView().environmentObject(cloud).environmentObject(preferences).environmentObject(printing)}}
 }
+private struct PrintPresentation:Identifiable {let package:URL;let configuration:URL;var plate:Int=1;var id:URL {package}}
 private struct SlicePresentation:Identifiable {let url:URL;var id:URL {url}}
 
 struct ContentView:View {
@@ -16,6 +18,7 @@ struct ContentView:View {
     @State private var importer=false
     @State private var exporter=false
     @State private var slicePresentation:SlicePresentation?
+    @State private var printPresentation:PrintPresentation?
     @State private var exportDocument=GCodeDocument()
     @State private var exportName="Druckplatte.gcode"
     @State private var wireframe=false
@@ -55,6 +58,7 @@ struct ContentView:View {
             SlicingSheet(source:presentation.url) {output,package,configuration in try await store.acceptSlice(output,package:package,configuration:configuration,from:presentation.url)}
         }
         .sheet(isPresented:$settings) {AppSettingsView()}
+        .sheet(item:$printPresentation) {item in BambuPrintSheet(packageURL:item.package,configurationURL:item.configuration,plate:item.plate)}
         .sheet(isPresented:$renderingSettings) {
             NavigationStack {
                 ScrollView {VStack(alignment:.leading,spacing:22) {renderingControls}.padding(24)}
@@ -66,7 +70,7 @@ struct ContentView:View {
         .onOpenURL {store.handleOpenURL($0)}
         .onChange(of:scenePhase) {_,phase in if phase == .active {store.receiveShared()}}
         .alert("Datei konnte nicht verarbeitet werden",isPresented:Binding(get:{store.error != nil},set:{if !$0 {store.error=nil}})) {Button("OK") {store.error=nil}} message:{Text(store.error ?? "")}
-        .sheet(isPresented:$info) {NavigationStack {ScrollView {VStack(alignment:.leading,spacing:20) {Text("Deine Modelle. Deine Bühne.").font(.largeTitle.bold());Text("STL Viewer öffnet STL, OBJ mit MTL- oder Vertexfarben, 3MF-Projekte und G-Code. Wähle OBJ, MTL und Bilder gemeinsam aus oder öffne ein vollständiges OBJ-ZIP. Dateien bleiben auf deinem Gerät.");Text("Bedienung").font(.title2.bold());Text("Ein Finger oder Apple Pencil: drehen. Zwei Finger: verschieben. Pinch: zoomen. Die Ansichtstasten richten die Kamera neu aus.");NavigationLink("Lizenzen und Quellcode") {SlicingLicenseView()};Text("3MF & Bambu").font(.title2.bold());Text("Unterstützt Komponenten, Transformationen, Standardfarben, Filamentzuordnungen und rekursiv unterteilte bemalte Dreiecke. OBJ-ZIPs unterstützen MTL-Materialfarben und UV-Bildtexturen. Bildtexturen in 3MF werden mit Ersatzfarbe und Hinweis dargestellt. Enthaltene Druckplatten lassen sich als G-Code öffnen. G-Code wird nur angezeigt und nie ausgeführt.");Text("STL enthält keine standardisierten Farben; die Modellfarbe lässt sich frei wählen. Maße bei STL/OBJ werden als Millimeter interpretiert.");Link("Datenschutzerklärung",destination:URL(string:"https://pixelpuxel.github.io/STLViewer-Support/datenschutz.html")!);Link("Support und Dateiformate",destination:URL(string:"https://pixelpuxel.github.io/STLViewer-Support/support.html")!);Link("Kontakt: stlviewer@post.schreiber.info",destination:URL(string:"mailto:stlviewer@post.schreiber.info")!)}.padding(24)}.navigationTitle("STL Viewer").toolbar {Button("Fertig") {info=false}}}.preferredColorScheme(.dark)}
+        .sheet(isPresented:$info) {NavigationStack {ScrollView {VStack(alignment:.leading,spacing:20) {Text("Deine Modelle. Deine Bühne.").font(.largeTitle.bold());Text("STL Viewer öffnet STL, OBJ mit MTL- oder Vertexfarben, 3MF-Projekte und G-Code. Wähle OBJ, MTL und Bilder gemeinsam aus oder öffne ein vollständiges OBJ-ZIP. Dateien bleiben auf deinem Gerät.");Text("Bedienung").font(.title2.bold());Text("Ein Finger oder Apple Pencil: drehen. Zwei Finger: verschieben. Pinch: zoomen. Die Ansichtstasten richten die Kamera neu aus.");NavigationLink("Lizenzen und Quellcode") {SlicingLicenseView()};Text("3MF & Bambu").font(.title2.bold());Text("Unterstützt Komponenten, Transformationen, Standardfarben, Filamentzuordnungen und rekursiv unterteilte bemalte Dreiecke. OBJ-ZIPs unterstützen MTL-Materialfarben und UV-Bildtexturen. Bildtexturen in 3MF werden mit Ersatzfarbe und Hinweis dargestellt. Enthaltene Druckplatten lassen sich als G-Code öffnen. Die Vorschau führt keinen G-Code aus. Ein Druck startet erst nach deiner Bestätigung im Versanddialog.");Text("STL enthält keine standardisierten Farben; die Modellfarbe lässt sich frei wählen. Maße bei STL/OBJ werden als Millimeter interpretiert.");Link("Datenschutzerklärung",destination:URL(string:"https://pixelpuxel.github.io/STLViewer-Support/datenschutz.html")!);Link("Support und Dateiformate",destination:URL(string:"https://pixelpuxel.github.io/STLViewer-Support/support.html")!);Link("Kontakt: stlviewer@post.schreiber.info",destination:URL(string:"mailto:stlviewer@post.schreiber.info")!)}.padding(24)}.navigationTitle("STL Viewer").toolbar {Button("Fertig") {info=false}}}.preferredColorScheme(.dark)}
         .task {store.receiveShared();if ProcessInfo.processInfo.arguments.contains("--demo") {store.demo()}}
     }
     private var header:some View {
@@ -95,8 +99,16 @@ struct ContentView:View {
         }.frame(maxWidth:.infinity,maxHeight:.infinity).clipped()
     }
     @ViewBuilder private var sliceButton:some View {
-        if let source=store.source,store.canSlice {
-            Button {slicePresentation=SlicePresentation(url:source)} label:{Label("Modell slicen",systemImage:"square.3.layers.3d").font(.headline).frame(maxWidth:.infinity,minHeight:44).background(accent.opacity(0.15),in:RoundedRectangle(cornerRadius:12))}.tint(accent).disabled(store.busy).accessibilityIdentifier("openSlicer")
+        VStack(spacing:8) {
+            if store.plate=="Lokal geslict",let package=store.generatedPrintPackage,let configuration=store.generatedPrintConfiguration {
+                Button {printPresentation=PrintPresentation(package:package,configuration:configuration,plate:store.generatedPrintPlate)} label:{Label("An Drucker senden",systemImage:"printer.fill").font(.headline).frame(maxWidth:.infinity,minHeight:44).background(accent,in:RoundedRectangle(cornerRadius:12)).foregroundStyle(.black)}.disabled(store.busy).accessibilityIdentifier("sendToBambuPrinter")
+            }
+            if store.canPreparePrintTransport {
+                Button {Task {await store.prepareImportedPrintTransport();if let package=store.generatedPrintPackage,let configuration=store.generatedPrintConfiguration {printPresentation=PrintPresentation(package:package,configuration:configuration,plate:store.generatedPrintPlate)}}} label:{Label("An Drucker senden",systemImage:"printer.fill").font(.headline).frame(maxWidth:.infinity,minHeight:44).background(accent,in:RoundedRectangle(cornerRadius:12)).foregroundStyle(.black)}.accessibilityIdentifier("prepareBambuTransport")
+            }
+            if let source=store.source,store.canSlice {
+                Button {slicePresentation=SlicePresentation(url:source)} label:{Label("Modell slicen",systemImage:"square.3.layers.3d").font(.headline).frame(maxWidth:.infinity,minHeight:44).background(accent.opacity(0.15),in:RoundedRectangle(cornerRadius:12))}.tint(accent).disabled(store.busy).accessibilityIdentifier("openSlicer")
+            }
         }
     }
     @ViewBuilder private var renderingControls:some View {
@@ -131,6 +143,7 @@ struct ContentView:View {
                 if store.plate == "Lokal geslict",let package=store.generatedPrintPackage {
                     ShareLink(item:package) {Label("Bambu-Druckpaket exportieren",systemImage:"shippingbox").font(.subheadline).frame(minHeight:44,alignment:.leading)}.tint(accent).accessibilityIdentifier("exportPrintPackage")
                     Text("Geslicte 3MF mit Druckprofil und Materialzuordnung. Bleibt in deiner Bibliothek gespeichert.").font(.caption).foregroundStyle(.secondary)
+
                 }
                 ForEach(model.warnings,id:\.self) {Label($0,systemImage:"exclamationmark.circle").font(.caption).foregroundStyle(.orange)}
                 if let source=store.source {ShareLink(item:source) {Label("Originaldatei teilen",systemImage:"square.and.arrow.up").font(.subheadline)}.tint(accent)}

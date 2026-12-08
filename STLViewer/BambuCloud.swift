@@ -10,7 +10,7 @@ struct BambuCloudView:View {
     @State private var region=BambuRegion.global
     var body:some View {
         Form {
-            Section {Text("Verbinde dein Bambu-Konto, um die zugehörigen Drucker direkt von Bambu abzurufen. Slicing bleibt auf dem Gerät. Zugangsdaten gehen ausschließlich an Bambu; das Sitzungstoken bleibt im iOS-Schlüsselbund.").font(.subheadline)}
+            Section {Text("Verbinde dein Bambu-Konto, um die zugehörigen Drucker direkt von Bambu abzurufen. Slicing bleibt auf dem Gerät. Zugangsdaten gehen ausschließlich an Bambu; die Anmeldung wird im iOS-Schlüsselbund geschützt. Lokale Verbindungsdateien bleiben geschützt auf diesem Gerät.").font(.subheadline)}
             if let credentials=store.credentials {
                 Section("Konto") {Text(credentials.account);Text(credentials.region.title).foregroundStyle(.secondary);Button("Drucker aktualisieren") {Task {await store.refresh()}};Button("Abmelden",role:.destructive) {store.disconnect()}}
                 Section("Meine Drucker") {
