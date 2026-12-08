@@ -102,7 +102,7 @@ import Combine
             let loaded=try await Task.detached(priority:.userInitiated) {
                 if let local {return try ModelLoader.load(url:local)}
                 let archive=try ModelArchive(data:Data(contentsOf:source))
-                var model=try GCodeReader.read(String(decoding:archive.read(path),as:UTF8.self))
+                var model=try GCodeReader.readArchive(archive,path:path)
                 model.name=(path as NSString).lastPathComponent;return model
             }.value
             guard generation == token else {return}

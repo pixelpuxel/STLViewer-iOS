@@ -10,6 +10,7 @@ func XCTAssertEqual(_ a:Float,_ b:Float,accuracy:Float) {precondition(abs(a-b)<=
 func XCTAssertNotEqual<T:Equatable>(_ a:T,_ b:T) {precondition(a != b)}
 func XCTAssertGreaterThan<T:Comparable>(_ a:T,_ b:T) {precondition(a>b)}
 func XCTAssertFalse(_ a:Bool) {precondition(!a)}
+func XCTAssertTrue(_ a:Bool) {precondition(a)}
 func XCTAssertThrowsError<T>(_ expression:@autoclosure () throws -> T) {do {_ = try expression()} catch {return};preconditionFailure("Expected an error")}
 '''
 names=re.findall(r'func (test\w+)\(',s)

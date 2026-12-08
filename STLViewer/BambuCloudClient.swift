@@ -76,6 +76,18 @@ actor BambuCloudAPI {
             return BambuPrinter(id:id,name:name,model:model,online:online)
         }.sorted {$0.name.localizedStandardCompare($1.name) == .orderedAscending}
     }
+    /// Ephemeral original-SDK input, never a file, log entry or argv value.
+    func transportLogin(_ credentials:BambuSession,expectedUserID:String) async throws ->Data {
+        let profile=try await request("/v1/user-service/my/profile",region:credentials.region,token:credentials.token)
+        let raw=profile["uidStr"]
+        let uid=(raw as? String) ?? (raw as? NSNumber)?.stringValue
+        guard uid==expectedUserID else {throw BambuCloudError.invalidResponse}
+        var user:[String:Any]=["uid":expectedUserID]
+        for field in ["name","account","avatar"] {
+            if let value=profile[field] as? String {user[field]=value}
+        }
+        return try JSONSerialization.data(withJSONObject:["data":["token":credentials.token,"refresh_token":"","expires_in":"3600","refresh_expires_in":"3600","user":user]])
+    }
     func userID(_ credentials:BambuSession) async throws ->String {
         func identifier(_ raw:Any?)->String? {
             var id=(raw as? String) ?? (raw as? NSNumber)?.stringValue ?? ""
@@ -169,5 +181,12 @@ struct BambuKeychain:BambuCredentialStorage {
     func owns(_ session:BambuSession,userID:String?)->Bool {
         guard let active=credentials,let userID else {return false}
         return active.token==session.token && active.region==session.region && self.userID==userID
+    }
+    func verifiedTransportLogin() async throws ->Data {
+        guard let credentials,let userID else {throw BambuCloudError.expired}
+        let currentGeneration=generation
+        let data=try await api.transportLogin(credentials,expectedUserID:userID)
+        guard generation==currentGeneration,owns(credentials,userID:userID) else {throw BambuCloudError.expired}
+        return data
     }
 }

@@ -62,3 +62,10 @@ xcodebuild -project STLViewer.xcodeproj -scheme STLViewer -destination 'platform
 STL Viewer wird mit dem Slicing-Kern unter GNU AGPL Version 3 bereitgestellt: [LICENSE](LICENSE). Plattformadapter beruhen teilweise auf SvenCarstensen/BambuStudio-for-iPad, siehe [Herkunft](Slicing/THIRD_PARTY_NOTICES.md). Alle Drittanbieter behalten ihre Lizenzen und Urheberrechte; vollständige Texte und Hinweise unter `STLViewer/SlicingLicenses` sowie in den gepinnten Originalquellen. Die veröffentlichten Bau- und Plattformskripte gehören zum entsprechenden Quellcode.
 
 Öffentlicher Kontakt: stlviewer@post.schreiber.info
+
+
+Stand v1.0.1-build.14: Direkt erreichbare Darstellungsoptionen, editierbare
+Filament-Vorschaufarben, korrekt gelesene Bambu-Fußzeilen-/Projektpaletten sowie
+orange hervorhebbare und ausblendbare Stützen. 20 Modelltests sowie Farb-,
+Stützen-, Drahtgitter- und Vollbildprüfungen auf iPhone/iPad bestanden.
+Der eigenständige Netzwerk-Prototyp ist weiterhin nicht in diesem Build enthalten.

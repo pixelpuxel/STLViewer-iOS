@@ -27,6 +27,20 @@ private final class MemoryBambuCredentials:BambuCredentialStorage {
     func clear() throws {saved=nil}
 }
 final class BambuCloudTests:XCTestCase {
+    func testOriginalSDKLoginIsBuiltOnlyForMatchingProfileIdentity() async throws {
+        let session=BambuSession(account:"qa@example.invalid",token:"test-session-only",region:.global)
+        let client=api([(200,"{\"uidStr\":\"123\",\"name\":\"QA\",\"account\":\"qa@example.invalid\"}")])
+        let bytes=try await client.transportLogin(session,expectedUserID:"123")
+        let root=try XCTUnwrap(try JSONSerialization.jsonObject(with:bytes) as? [String:Any])
+        let data=try XCTUnwrap(root["data"] as? [String:Any])
+        XCTAssertEqual(data["token"] as? String,"test-session-only")
+        XCTAssertEqual((data["user"] as? [String:Any])?["uid"] as? String,"123")
+        XCTAssertFalse(bytes.contains(10))
+        do {
+            _=try await api([(200,"{\"uidStr\":\"456\"}")]).transportLogin(session,expectedUserID:"123")
+            XCTFail("Another profile cannot authorize the SDK session")
+        } catch {XCTAssertTrue(error is BambuCloudError)}
+    }
     private func api(_ responses:[(Int,String)])->BambuCloudAPI {
         CloudProtocol.responses=responses;CloudProtocol.paths=[];CloudProtocol.holdNext=false;CloudProtocol.held=nil
         let config=URLSessionConfiguration.ephemeral;config.protocolClasses=[CloudProtocol.self]

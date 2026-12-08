@@ -8,6 +8,8 @@ struct Viewport: UIViewRepresentable {
     let wireframe: Bool
     let layer: Int
     var showSupports = true
+    var filamentColors:[Int:Color] = [:]
+    var highlightSupports = true
     let reset: Int
     let viewAngle: String
     let light: Bool
@@ -28,7 +30,7 @@ struct Viewport: UIViewRepresentable {
         let c=context.coordinator
         let identity=model.id.uuidString
         if c.identity != identity {
-            c.identity=identity;c.color=nil;c.layer = -1;c.reset = -1
+            c.identity=identity;c.color=nil;c.layer = -1;c.reset = -1;c.parts=[]
             let scene=SCNScene(),pivot=SCNNode();pivot.name="model"
             let bounds=model.bounds,center=(bounds.0+bounds.1)/2,extent=max(1,simd_reduce_max(bounds.1-bounds.0)),scale:Float=8/extent
             for part in model.parts {
@@ -70,7 +72,7 @@ struct Viewport: UIViewRepresentable {
                 }
                 material.metalness.contents=0.12;material.roughness.contents=0.42;material.isDoubleSided=true
                 geometry.materials=[material]
-                let node=SCNNode(geometry:geometry);node.name=String(part.layer);node.categoryBitMask=part.isSupport ? 2:1;pivot.addChildNode(node)
+                let node=SCNNode(geometry:geometry);node.name=String(part.layer);node.categoryBitMask=part.isSupport ? 2:1;pivot.addChildNode(node);c.parts.append((node,part))
             }
             scene.rootNode.addChildNode(pivot)
             let camera=SCNNode();camera.name="camera";camera.camera=SCNCamera();camera.camera?.zNear=0.01;camera.camera?.zFar=1000
@@ -81,11 +83,32 @@ struct Viewport: UIViewRepresentable {
             view.scene=scene;view.pointOfView=camera;view.defaultCameraController.target=SCNVector3Zero
             c.pivot=pivot
         }
-        if c.color != color || c.wireframe != wireframe {
-            c.color=color;c.wireframe=wireframe
-            for node in c.pivot?.childNodes ?? [] {
+        let recolorVertices = c.filamentColors != filamentColors || c.color == nil
+        let hadOverrides = !c.filamentColors.isEmpty
+        if c.color != color || c.wireframe != wireframe || c.filamentColors != filamentColors || c.highlightSupports != highlightSupports {
+            c.color=color;c.wireframe=wireframe;c.filamentColors=filamentColors;c.highlightSupports=highlightSupports
+            for (node,part) in c.parts {
                 guard let material=node.geometry?.firstMaterial else {continue}
                 if model.format == "STL" {material.diffuse.contents=UIColor(color)}
+                if part.lines {
+                    let base=part.color
+                    let original=Color(red:Double(base.x),green:Double(base.y),blue:Double(base.z))
+                    material.diffuse.contents=UIColor(part.isSupport && highlightSupports ? .orange:(part.filament.flatMap {filamentColors[$0]} ?? original))
+                }
+                if recolorVertices,(!filamentColors.isEmpty || hadOverrides),!part.lines,part.vertexFilaments.count==part.colors.count,!part.colors.isEmpty,let geometry=node.geometry {
+                    let resolved=filamentColors.mapValues {value -> SIMD4<Float> in
+                        var r:CGFloat=0,g:CGFloat=0,b:CGFloat=0,a:CGFloat=0
+                        UIColor(value).getRed(&r,green:&g,blue:&b,alpha:&a)
+                        return SIMD4(Float(r),Float(g),Float(b),Float(a))
+                    }
+                    let colours=part.colors.enumerated().map {index,original -> SIMD4<Float> in
+                        resolved[part.vertexFilaments[index]] ?? original
+                    }
+                    let data=colours.withUnsafeBytes {Data($0)}
+                    let source=SCNGeometrySource(data:data,semantic:.color,vectorCount:colours.count,usesFloatComponents:true,componentsPerVector:4,bytesPerComponent:4,dataOffset:0,dataStride:16)
+                    let updated=SCNGeometry(sources:geometry.sources.filter {$0.semantic != .color}+[source],elements:geometry.elements)
+                    updated.materials=geometry.materials;node.geometry=updated
+                }
                 material.fillMode=wireframe ? .lines:.fill
             }
         }
@@ -106,6 +129,9 @@ struct Viewport: UIViewRepresentable {
     final class Coordinator {
         var identity="",color:Color?,wireframe=false,layer = -1,reset = -1,angle=""
         var showSupports=true
+        var filamentColors:[Int:Color]=[:]
+        var highlightSupports=true
         var pivot:SCNNode?
+        var parts:[(SCNNode,MeshPart)]=[]
     }
 }

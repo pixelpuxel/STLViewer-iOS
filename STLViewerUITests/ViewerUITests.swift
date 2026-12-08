@@ -102,11 +102,12 @@ final class ViewerUITests:XCTestCase {
         let name="Stuetzen-Slicing-Test-Platte-1"
         XCTAssertTrue(app.staticTexts[name].firstMatch.waitForExistence(timeout:20))
         XCTAssertTrue(app.staticTexts["G-CODE"].exists)
+        app.buttons["renderingSettings"].tap()
         let toggle=app.switches["showSupports"]
         reveal(toggle,in:app)
         XCTAssertTrue(toggle.isHittable,app.debugDescription)
         let viewport=app.otherElements["viewport"],before=app.otherElements["viewport"].value as? String
-        toggle.tap();XCTAssertNotEqual(viewport.value as? String,before)
+        toggle.tap();app.buttons["Fertig"].tap();XCTAssertNotEqual(viewport.value as? String,before)
         let rendered=XCTAttachment(screenshot:app.screenshot());rendered.name="Lokal-geslicter-G-Code";rendered.lifetime = .keepAlways;add(rendered)
         app.terminate();app.launch()
         let saved=app.buttons.matching(NSPredicate(format:"label CONTAINS %@",name)).firstMatch
@@ -116,6 +117,41 @@ final class ViewerUITests:XCTestCase {
         let reopened=XCTAttachment(screenshot:app.screenshot());reopened.name="Slicing-nach-Neustart";reopened.lifetime = .keepAlways;add(reopened)
     }
     /// Synthetic, locally seeded multi-plate Bambu-style archive; no printer commands sent.
+    func testFilamentColoursAndSupportsRenderAndControlsAreReachable() {
+        continueAfterFailure=false
+        let app=XCUIApplication();app.launch()
+        let file=app.buttons["recentFile.Farbige-Druckpfade.gcode"]
+        XCTAssertTrue(file.waitForExistence(timeout:15));reveal(file,in:app);file.tap()
+        let viewport=app.otherElements["viewport"]
+        XCTAssertTrue(viewport.waitForExistence(timeout:20))
+        func colours()->(Int,Int,Int) {
+            guard let cg=viewport.screenshot().image.cgImage else {return (0,0,0)}
+            var bytes=[UInt8](repeating:0,count:cg.width*cg.height*4)
+            guard let ctx=CGContext(data:&bytes,width:cg.width,height:cg.height,bitsPerComponent:8,bytesPerRow:cg.width*4,space:CGColorSpaceCreateDeviceRGB(),bitmapInfo:CGImageAlphaInfo.premultipliedLast.rawValue) else {return (0,0,0)}
+            ctx.draw(cg,in:CGRect(x:0,y:0,width:cg.width,height:cg.height))
+            var red=0,blue=0,orange=0
+            for i in stride(from:0,to:bytes.count,by:4) {
+                let r=bytes[i],g=bytes[i+1],b=bytes[i+2]
+                if r>180 && g<105 && b<130 {red += 1}
+                if b>160 && r<120 && g<180 {blue += 1}
+                if r>200 && g>110 && g<200 && b<80 {orange += 1}
+            }
+            return (red,blue,orange)
+        }
+        XCTAssertTrue(NSPredicate {_,_ in let c=colours();return c.0>30 && c.1>30 && c.2>30}.evaluate(with:nil) || XCTWaiter.wait(for:[expectation(for:NSPredicate {_,_ in let c=colours();return c.0>30 && c.1>30 && c.2>30},evaluatedWith:nil)],timeout:15) == .completed)
+        let before=viewport.value as? String
+        let screenshot=XCTAttachment(screenshot:app.screenshot());screenshot.name="Zwei-Filamente-und-orange-Stuetzen";screenshot.lifetime = .keepAlways;add(screenshot)
+        app.buttons["renderingSettings"].tap()
+        XCTAssertTrue(app.navigationBars["Farben & Darstellung"].waitForExistence(timeout:10))
+        XCTAssertTrue(app.descendants(matching:.any)["filamentColor.0"].exists)
+        XCTAssertTrue(app.descendants(matching:.any)["filamentColor.1"].exists)
+        let supports=app.switches["showSupports"]
+        reveal(supports,in:app);XCTAssertTrue(supports.isHittable);supports.tap()
+        app.buttons["Fertig"].tap()
+        XCTAssertNotEqual(viewport.value as? String,before)
+        XCTAssertTrue(XCTWaiter.wait(for:[expectation(for:NSPredicate {_,_ in colours().2<20},evaluatedWith:nil)],timeout:10) == .completed)
+        let hidden=XCTAttachment(screenshot:app.screenshot());hidden.name="Filamentfarben-ohne-Stuetzen";hidden.lifetime = .keepAlways;add(hidden)
+    }
     func testSupportToggleAndGCodeExport() {
         continueAfterFailure=false
         func capture(_ app:XCUIApplication,_ name:String) {
@@ -128,6 +164,7 @@ final class ViewerUITests:XCTestCase {
         let picker=app.buttons.matching(NSPredicate(format:"label CONTAINS %@","Ansicht / Druckplatte")).firstMatch
         XCTAssertTrue(picker.exists);picker.tap()
         app.buttons["plate_1.gcode"].tap()
+        app.buttons["renderingSettings"].tap()
         let toggle=app.switches["showSupports"]
         if !toggle.isHittable {app.swipeUp()}
         XCTAssertTrue(toggle.waitForExistence(timeout:15))
@@ -136,6 +173,7 @@ final class ViewerUITests:XCTestCase {
         capture(app,"Stuetzen-eingeblendet")
         toggle.tap()
         XCTAssertTrue(NSPredicate(format:"value == %@","2 sichtbare Pfadgruppen").evaluate(with:viewport))
+        app.buttons["Fertig"].tap()
         capture(app,"Stuetzen-ausgeblendet")
         let export=app.buttons["G-Code exportieren"]
         if !export.isHittable {app.swipeUp()}
@@ -264,7 +302,9 @@ final class ViewerUITests:XCTestCase {
         XCTAssertTrue(app.buttons["Werkzeuge anzeigen"].waitForExistence(timeout:10))
         capture("Store-02-Vollbild")
         app.buttons["Werkzeuge anzeigen"].tap()
-        app.switches["Drahtgitter"].tap()
+        app.buttons["renderingSettings"].tap()
+        app.switches["wireframe"].tap()
+        app.buttons["Fertig"].tap()
         app.buttons["Oben"].tap()
         capture("Store-03-Drahtgitter")
         app.buttons["Informationen und Bedienung"].tap()

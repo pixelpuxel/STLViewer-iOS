@@ -69,6 +69,36 @@ final class ModelTests:XCTestCase {
         XCTAssertEqual(model.triangleCount,2);XCTAssertEqual(model.parts[0].colors[0],SIMD4(1,0,0,1))
         XCTAssertThrowsError(try ModelLoader.obj("v 0 0 0\nf 1 2 3",materials:[:]))
     }
+    func testGCodeFooterColoursApplyBeforePathsAndKeepFilamentIdentity() throws {
+        let code="M83\nT0\nG1 X10 E1\nT1\nG1 Y10 E1\n; filament_colour = #FF0000;#0000FF\n"
+        let model=try GCodeReader.read(code)
+        XCTAssertEqual(model.parts.count,2)
+        XCTAssertEqual(model.parts[0].color,rgba("FF0000"));XCTAssertEqual(model.parts[1].color,rgba("0000FF"))
+        XCTAssertEqual(model.parts.map(\.filament),[0,1])
+    }
+    func testArchivePaletteColoursGCodeWithoutInlineColours() throws {
+        let archive=try ModelArchive(data:storedZIP([
+            ("Metadata/plate_1.gcode",Data("M83\nT1\nG1 X10 E1\n".utf8)),
+            ("Metadata/project_settings.config",Data(##"{"filament_colour":["#FF0000","#1234FF"]}"##.utf8))]))
+        let model=try GCodeReader.readArchive(archive,path:"Metadata/plate_1.gcode")
+        XCTAssertEqual(model.parts[0].color,rgba("1234FF"))
+        XCTAssertEqual(model.filamentPalette,[1:rgba("1234FF")])
+    }
+    func testSameColourFilamentsKeepSeparateIdentity() throws {
+        let triangle="<mesh><vertices><vertex x=\"0\" y=\"0\" z=\"0\"/><vertex x=\"1\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"1\" z=\"0\"/></vertices><triangles><triangle v1=\"0\" v2=\"1\" v3=\"2\" paint_color=\"8\"/></triangles></mesh>"
+        let xml="<model><resources><object id=\"1\">"+triangle+"</object></resources><build><item objectid=\"1\"/></build></model>"
+        let archive=try ModelArchive(data:storedZIP([
+            ("3D/3dmodel.model",Data(xml.utf8)),
+            ("Metadata/project_settings.config",Data(##"{"filament_colour":["#FF0000","#FF0000"]}"##.utf8))]))
+        let model=try ThreeMFReader.read(archive)
+        XCTAssertEqual(model.parts[0].vertexFilaments,[1,1,1])
+        XCTAssertEqual(Set(model.filamentPalette.keys),[1])
+    }
+    func testSupportStructureRoleIsVisibleAndFilterable() throws {
+        let model=try GCodeReader.read("M83\nG1 X1 E1\n;TYPE:Support structure\nG1 Y1 E1\n")
+        XCTAssertTrue(model.parts.contains(where:{$0.isSupport}))
+        XCTAssertEqual(model.parts.filter {$0.isVisible(layer:99,showSupports:false)}.count,1)
+    }
     func testGCodeModesRetractionsToolsAndArcs() throws {
         let code="G21\nG90\nM82\nG1 X0 Y0 Z0.2\nG1 X10 E1\nG1 X20 E0.5\nT1\nM83\nG1 X30 E1\nG91\nG1 Y10 E1\nG90\nG3 X20 Y10 I-5 J0 E1"
         let model=try GCodeReader.read(code)
@@ -133,6 +163,17 @@ final class ModelTests:XCTestCase {
         let gcode=root.appendingPathComponent("Druck.gco");try data.write(to:gcode)
         XCTAssertEqual(try GCodeExport.read(source:gcode).data,data)
         XCTAssertEqual(try GCodeExport.read(source:gcode).filename,"Druck.gcode")
+    }
+    func testRealBambuProjectAndSlicedArchive() throws {
+        let workspace=URL(fileURLWithPath:#filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent()
+        let folder=workspace.appendingPathComponent("Exports/DruckWerk/T-Stuecke-2026-11-04/Einzelplatten/kurz-rot-schwarz-03")
+        guard FileManager.default.fileExists(atPath:folder.path) else {throw XCTSkip("Lokale Bambu-Referenzdateien fehlen.")}
+        let model=try ModelLoader.load(url:folder.appendingPathComponent("T-Stueck-kurz-rot-schwarz-03-Projekt.3mf"))
+        XCTAssertGreaterThan(model.triangleCount,1000);XCTAssertGreaterThan(model.parts.count,1)
+        let archive=try ModelArchive(data:Data(contentsOf:folder.appendingPathComponent("T-Stueck-kurz-rot-schwarz-03-Gesliced.3mf")))
+        let paths=archive.entries.keys.filter {$0.hasSuffix(".gcode")};XCTAssertFalse(paths.isEmpty)
+        let toolpath=try GCodeReader.read(String(decoding:archive.read(paths.sorted()[0]),as:UTF8.self))
+        XCTAssertGreaterThan(toolpath.layers,1);XCTAssertFalse(toolpath.parts.isEmpty)
     }
     func testOBJZIPNestedTextureCoordinatesAndMaterialPersistence() throws {
         let obj="mtllib ../materials/Mesh Paint.mtl\nv 0 0 0\nv 20 0 0\nv 20 20 0\nv 0 20 0\nvt 0 0\nvt 1 0\nvt 1 1\nvt 0 1\nusemtl paint\nf -4/-4 -3/-3 -2/-2 -1/-1"

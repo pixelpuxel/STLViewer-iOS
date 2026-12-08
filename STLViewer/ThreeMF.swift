@@ -29,7 +29,7 @@ enum ThreeMFReader {
         let modelPaths=archive.entries.keys.filter {$0.lowercased().hasSuffix(".model")}.sorted()
         let gcodes=archive.entries.keys.filter {$0.lowercased().hasSuffix(".gcode")}.sorted()
         guard !modelPaths.isEmpty else {
-            if let gcode=gcodes.first {var result=try GCodeReader.read(String(decoding:archive.read(gcode),as:UTF8.self));result.plates=gcodes;return result}
+            if let gcode=gcodes.first {var result=try GCodeReader.readArchive(archive,path:gcode);result.plates=gcodes;return result}
             throw ViewerError.invalid("Dieses 3MF enthält weder ein Modell noch G-Code.")
         }
         var documents:[String:Element]=[:]
@@ -75,9 +75,10 @@ enum ThreeMFReader {
                     guard let x=Float(e.attr("x") ?? ""),let y=Float(e.attr("y") ?? ""),let z=Float(e.attr("z") ?? ""),x.isFinite,y.isFinite,z.isFinite else {throw ViewerError.invalid("Ungültiger 3MF-Punkt.")}
                     let p=matrix*SIMD4(x,y,z,1);return SIMD3(p.x,p.y,p.z)
                 }
-                var vertices:[SIMD3<Float>]=[],colors:[SIMD4<Float>]=[]
+                var vertices:[SIMD3<Float>]=[],colors:[SIMD4<Float>]=[],vertexFilaments:[Int]=[]
                 let objectColors=resourceColors(doc,object.attr("pid")), objectIndex=Int(object.attr("pindex") ?? "0") ?? 0
                 let objectColor=objectColors.indices.contains(objectIndex) ? objectColors[objectIndex]:base
+                let objectFilament=objectColors.indices.contains(objectIndex) ? -1:max(0,extruder-1)
                 for triangle in mesh.child("triangles")?.all("triangle") ?? [] {
                     if let paint=triangle.attr("paint_color"),!paint.isEmpty {
                         let tri=try (1...3).map {i -> SIMD3<Float> in
@@ -86,7 +87,9 @@ enum ThreeMFReader {
                         for face in try PaintSelector.decode(paint,triangle:tri) {
                             vertices.append(contentsOf:face.points)
                             let color=face.state==0 ? objectColor:palette.indices.contains(face.state-1) ? palette[face.state-1]:objectColor
-                            colors.append(contentsOf:[color,color,color]);vertexCount += 3
+                            colors.append(contentsOf:[color,color,color])
+                            let filament=face.state>0 && palette.indices.contains(face.state-1) ? face.state-1:objectFilament
+                            vertexFilaments.append(contentsOf:[filament,filament,filament]);vertexCount += 3
                             guard vertexCount<=ModelLoader.maxVertices else {throw ViewerError.invalid("Das bemalte 3MF enthält zu viele Flächen.")}
                         }
                         continue
@@ -96,11 +99,12 @@ enum ThreeMFReader {
                         guard let index=Int(triangle.attr("v\(i)") ?? ""),points.indices.contains(index) else {throw ViewerError.invalid("Ungültiger 3MF-Dreiecksindex.")}
                         vertices.append(points[index]);let colorIndex=Int(triangle.attr("p\(i)") ?? triangle.attr("p1") ?? object.attr("pindex") ?? "0") ?? 0
                         colors.append(tc.indices.contains(colorIndex) ? tc[colorIndex]:objectColor)
+                        vertexFilaments.append(tc.indices.contains(colorIndex) ? -1:objectFilament)
                     }
                     vertexCount += 3
                     guard vertexCount <= ModelLoader.maxVertices else {throw ViewerError.invalid("Das 3MF enthält mehr als drei Millionen Dreiecke.")}
                 }
-                if !vertices.isEmpty {parts.append(MeshPart(name:object.attr("name") ?? "Objekt \(id)",vertices:vertices,colors:colors,color:base))}
+                if !vertices.isEmpty {parts.append(MeshPart(name:object.attr("name") ?? "Objekt \(id)",vertices:vertices,colors:colors,color:base,filament:max(0,extruder-1),vertexFilaments:vertexFilaments))}
             }
             for component in object.child("components")?.all("component") ?? [] {
                 let nextPath=component.attr("path").map {ModelArchive.clean($0.hasPrefix("/") ? $0:(path as NSString).deletingLastPathComponent+"/"+$0)} ?? path
@@ -116,8 +120,8 @@ enum ThreeMFReader {
         }
         for resource in root.child("resources")?.children ?? [] where ["texture2d","texture2dgroup","multiproperties"].contains(resource.tag) {warnings.insert("3MF-Bildtexturen und kombinierte Materialeigenschaften werden mit Ersatzfarbe angezeigt.")}
         if parts.isEmpty,let path=gcodes.first {
-            var toolpath=try GCodeReader.read(String(decoding:archive.read(path),as:UTF8.self));toolpath.plates=gcodes;return toolpath
+            var toolpath=try GCodeReader.readArchive(archive,path:path);toolpath.plates=gcodes;return toolpath
         }
-        return LoadedModel(name:"",format:"3MF",parts:parts,warnings:warnings.sorted(),plates:gcodes)
+        return LoadedModel(name:"",format:"3MF",parts:parts,warnings:warnings.sorted(),plates:gcodes,filamentPalette:Dictionary(uniqueKeysWithValues:Set(parts.flatMap(\.vertexFilaments)).filter {palette.indices.contains($0)}.map {($0,palette[$0])}))
     }
 }

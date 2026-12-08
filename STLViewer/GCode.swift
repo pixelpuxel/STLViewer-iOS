@@ -2,6 +2,13 @@ import Foundation
 import simd
 
 enum GCodeReader {
+    static func readArchive(_ archive:ModelArchive,path:String) throws -> LoadedModel {
+        var palette:[SIMD4<Float>]?
+        if let key=archive.entries.keys.first(where:{$0.lowercased()=="metadata/project_settings.config"}),
+           let bytes=try? archive.read(key),let settings=(try? JSONSerialization.jsonObject(with:bytes)) as? [String:Any],
+           let colors=(settings["filament_colour"] ?? settings["filament_color"]) as? [String] {palette=colors.map(rgba)}
+        return try read(String(decoding:archive.read(path),as:UTF8.self),filamentColors:palette)
+    }
     static func tokenize(_ line:Substring) throws -> (String,[Character:Float]) {
         let bytes=Array(line.utf8);var index=0,command="",values:[Character:Float]=[:]
         while index<bytes.count {
@@ -30,10 +37,18 @@ enum GCodeReader {
         }
         return (command,values)
     }
-    static func read(_ text: String) throws -> LoadedModel {
+    static func read(_ text: String,filamentColors:[SIMD4<Float>]?=nil) throws -> LoadedModel {
         var position=SIMD3<Float>.zero, extrusion: Float=0, absolute=true, absoluteE=true, scale:Float=1
         var tool=0, layer=0, lastZ:Float = -.greatestFiniteMagnitude, plane="G17"
-        var palette=[rgba("35D9C5"),rgba("FF855E"),rgba("A798FF"),rgba("F8CF7D")]
+        var palette=filamentColors.flatMap {$0.isEmpty ? nil:$0} ?? [rgba("35D9C5"),rgba("FF855E"),rgba("A798FF"),rgba("F8CF7D")]
+        // Bambu/Prusa put the effective filament palette in the footer too.
+        // Read it before building any paths, not after their colours were set.
+        for raw in text.split(whereSeparator: \.isNewline) where raw.trimmingCharacters(in:.whitespaces).hasPrefix(";") {
+            if raw.contains("filament_colour") || raw.contains("filament_color") {
+                let tokens=raw.components(separatedBy:CharacterSet(charactersIn:";=, \"[]")).filter {$0.hasPrefix("#") && ($0.count==7 || $0.count==9)}
+                if !tokens.isEmpty {palette=tokens.map(rgba)}
+            }
+        }
         var parts:[MeshPart]=[], current=MeshPart(name:"Druckpfad",vertices:[], lines:true), segments=0
         var arcWarning=false
         func flush() { if !current.vertices.isEmpty { parts.append(current); current.vertices=[] } }
@@ -44,12 +59,8 @@ enum GCodeReader {
                 let marker=comment.lowercased()
                 if marker.hasPrefix("feature:") || marker.hasPrefix("type:") {
                     let role=marker.split(separator:":",maxSplits:1).last?.trimmingCharacters(in:.whitespaces) ?? ""
-                    let support=["support","support interface","support transition","support ironing","support material","support material interface"].contains(role)
+                    let support=role.hasPrefix("support")
                     if support != current.isSupport {flush();current.isSupport=support}
-                }
-                if raw.contains("filament_colour") || raw.contains("filament_color") {
-                    let tokens=raw.components(separatedBy:CharacterSet(charactersIn:";=, \"[]")).filter {$0.hasPrefix("#") && $0.count>=7}
-                    if !tokens.isEmpty {palette=tokens.map(rgba)}
                 }
                 continue
             }
@@ -72,7 +83,7 @@ enum GCodeReader {
                 guard next.x.isFinite,next.y.isFinite,next.z.isFinite,e.isFinite,simd_reduce_max(abs(next))<10_000_000 else {throw ViewerError.invalid("Ungültige G-Code-Koordinaten.")}
                 if e-extrusion > 0.00001 && (simd_distance(position,next)>0.00001 || command == "G2" || command == "G3") {
                     if abs(next.z-lastZ)>0.0001 { flush(); layer += 1;lastZ=next.z }
-                    current.layer=layer; current.color=palette[max(0,tool)%palette.count];current.name="Schicht \(layer) · Filament \(tool+1)"
+                    current.layer=layer; current.filament=tool; current.color=palette[max(0,tool)%palette.count];current.name="Schicht \(layer) · Filament \(tool+1)"
                     if command == "G2" || command == "G3" {
                         if plane != "G17" {throw ViewerError.invalid("G-Code-Bögen außerhalb der XY-Ebene werden noch nicht unterstützt.")}
                         var center=SIMD2(position.x+(values["I"] ?? 0)*scale,position.y+(values["J"] ?? 0)*scale)
@@ -101,7 +112,7 @@ enum GCodeReader {
             guard segments<=3_000_000 else {throw ViewerError.invalid("Der G-Code enthält mehr als drei Millionen Drucksegmente.")}
         }
         flush()
-        return LoadedModel(name:"",format:"G-CODE",parts:parts,warnings:arcWarning ? ["G5-Splines sind in der Vorschau nicht enthalten."]:[])
+        return LoadedModel(name:"",format:"G-CODE",parts:parts,warnings:arcWarning ? ["G5-Splines sind in der Vorschau nicht enthalten."]:[],filamentPalette:Dictionary(uniqueKeysWithValues:Set(parts.compactMap(\.filament)).map {($0,palette[$0%palette.count])}))
     }
 }
 

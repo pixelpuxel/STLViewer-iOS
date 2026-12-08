@@ -11,6 +11,8 @@ struct MeshPart {
     var layer: Int = 0
     var lines = false
     var isSupport = false
+    var filament: Int? = nil
+    var vertexFilaments:[Int]=[]
     func isVisible(layer: Int, showSupports: Bool) -> Bool {self.layer <= layer && (showSupports || !isSupport)}
     var textureCoordinates: [SIMD2<Float>] = []
     var textureImage: CGImage? = nil
@@ -24,6 +26,7 @@ struct LoadedModel {
     var parts: [MeshPart]
     var warnings: [String] = []
     var plates: [String] = []
+    var filamentPalette:[Int:SIMD4<Float>]=[:]
     var triangleCount: Int { parts.filter { !$0.lines }.reduce(0) { $0 + $1.vertices.count / 3 } }
     var layers: Int { parts.map(\.layer).max() ?? 0 }
     var bounds: (SIMD3<Float>, SIMD3<Float>) {
