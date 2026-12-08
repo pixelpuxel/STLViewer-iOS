@@ -6,15 +6,19 @@ Native SwiftUI-App zum Anzeigen von STL, OBJ/MTL einschließlich Bildtexturen in
 
 Der eingebettete originale Bambu-Studio-FFF-Kern erzeugt G-Code auf dem Gerät. Unabhängige iOS-Portierung, kein Produkt von Bambu Lab. Originalmodelle, Projektprofile, Objektbemalung und Modifikatoren bleiben im nativen 3MF-Import erhalten. Plattenauswahl, Fortschritt, Abbruch, Schichtvorschau, Stützenfilter und vollständiger G-Code-Export sind enthalten. Standardprofile für H2C, H2D, X1 Carbon und X2D sind offline gebündelt. Eine bereits geslicte 3MF benötigt für erneutes Slicing weiterhin Modellgeometrie.
 
-Die direkte Druckeranbindung über ein Bambu-Konto ist noch nicht verfügbar. Kein physischer Drucktest wurde ausgeführt. STL Viewer sendet keine Druckaufträge. Obergrenzen und Architektur stehen in [Slicing/README.md](Slicing/README.md).
+Der direkte Druckstart über ein Bambu-Konto ist noch nicht verfügbar. Kein physischer Drucktest wurde ausgeführt. STL Viewer sendet keine Druckaufträge. Obergrenzen und Architektur stehen in [Slicing/README.md](Slicing/README.md).
 
 ## Einstellungen und Bambu-Konto
 
-„Modell slicen“ ist jetzt auch für STL und OBJ sichtbar. OBJ-ZIP wird aus derselben Geometrie wie die Vorschau geslicet; Farben/Texturen werden nicht automatisch Filamenten zugeordnet. Rohmodelle werden ohne Skalierung auf dem Druckbett zentriert und auf Z=0 gesetzt.
+„Modell slicen“ unterstützt STL, OBJ, OBJ-ZIP und 3MF. Rohgeometrie wird ohne Skalierung auf dem Druckbett zentriert. Die Einstellungen bieten den durchsuchbaren nativen FFF-Parameterkatalog mit deutschen Bambu-Texten; eigene Abweichungen werden nativ validiert. Externe Nachbearbeitungsskripte bleiben auf iOS gesperrt.
 
-Die eigene Seite Einstellungen bietet den durchsuchbaren nativen FFF-Parameterkatalog mit deutschen Bambu-Texten. Eigene Abweichungen überschreiben beim Slicen das gewählte Profil und werden nativ validiert. Grundlegende Werte besitzen Schalter/Auswahlfelder, komplexe Listen und G-Code bleiben im ursprünglichen Bambu-Werteformat editierbar. Externe Nachbearbeitungsskripte bleiben auf iOS gesperrt.
+Der lokale Slicer erzeugt G-Code, ein geslictes Bambu-3MF-Druckpaket ohne Quellgeometrie und eine getrennte Transportkonfiguration ohne ausführbaren G-Code. Die Bibliothek prüft übereinstimmende Bytes/Metadaten und speichert alles gemeinsam. Das Druckpaket lässt sich teilen und wieder öffnen. Materialfarben und H2-Düsenwerte kommen aus der effektiven Slicing-Konfiguration, nicht aus Dateinamen oder geschätzten Gerätewerten.
 
-Optional: direkte Bambu-Anmeldung per Passwort oder E-Mail-Code und Abruf gebundener Drucker. Konto/Region/Token werden gerätegebunden im iOS-Schlüsselbund gespeichert, Passwörter nicht dauerhaft. Der Entwickler betreibt keinen Proxy. Ohne eigenes Konto kann der Transport mit den enthaltenen Tests geprüft werden; eine Live-Nutzerkonto- oder Druckprüfung wird damit nicht behauptet. **Cloud-Druck ist bis zur akzeptierten mobilen Bambu-App-Identität weiterhin nicht verfügbar.** Auch CAD-/Bemalungswerkzeuge und weitere Desktop-Funktionen sind nicht automatisch Teil dieses mobilen Viewers. Die öffentliche Datenschutzerklärung beschreibt die optionale Übermittlung an Bambu.
+Optional: unmittelbare Bambu-Anmeldung per Passwort oder E-Mail-Code, Druckerliste sowie native TLS/MQTT-Verbindung zum ausgewählten Drucker für Status und AMS-Meldungen. Konto/Region/Token werden gerätegebunden im iOS-Schlüsselbund gespeichert, Passwörter nicht dauerhaft. Der Entwickler betreibt keinen Proxy. Teilmeldungen erneuern nicht stillschweigend die Gültigkeit alter AMS-/Düsenbestände. Die Tests verwenden kontrollierte Antworten; ein Live-Konto- oder Drucktest wird damit nicht behauptet.
+
+**Der direkte Cloud-Druckstart ist weiterhin nicht implementiert.** Der vorhandene proprietäre macOS-Netzwerkbaustein wurde nicht als funktionierendes iOS-SDK eingebettet. Details zum tatsächlich ausgeführten, von der Modulinitialisierung zurückgewiesenen Adapterversuch und zu den separat funktionierenden nativen Komponenten: [Native Bambu-Anbindung](docs/native-bambu-network.md). Keine Integration über einen eigenen Server und keine Integrations-E-Mail.
+
+Netzwerkverträge auf macOS ohne Bambu-Konto prüfen: `bash scripts/test-native-network.sh`. Paket-/Speicherprüfung mit dem echten iOS-Simulator-Code, auch ohne gebootete Oberfläche: `python3 scripts/test-native-print-package.py --device <eigene-Simulator-UUID>`. Die verwendeten Druck-/Materialdaten sind synthetische Fixtures. Der optionale Schalter `--druckwerk-worker <Pfad>` vergleicht Pakete mit dem dort vorhandenen lesenden Parser; er ist keine Laufzeitabhängigkeit der App.
 
 ## Aus Quellcode bauen
 

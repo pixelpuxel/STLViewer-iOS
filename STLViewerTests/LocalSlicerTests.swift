@@ -2,6 +2,21 @@ import XCTest
 @testable import STLViewer
 
 final class LocalSlicerTests:XCTestCase {
+    @MainActor private func verifyPrintPackage(_ slicer:LocalSlicer,gcode:URL,printer:String?=nil) throws {
+        let url=try XCTUnwrap(slicer.printPackage)
+        let package=try BambuPrintPackage.read(url,expectedGCode:gcode)
+        try package.validateConfiguration(XCTUnwrap(slicer.printConfiguration))
+        XCTAssertEqual(package.plate,1)
+        if let printer {XCTAssertEqual(package.printer,printer)}
+        XCTAssertEqual(package.sha256.count,64);XCTAssertFalse(package.filaments.isEmpty)
+        let archive=try ModelArchive(data:Data(contentsOf:url))
+        XCTAssertEqual(archive.entries.keys.filter {$0.hasSuffix(".gcode")},["Metadata/plate_1.gcode"])
+        XCTAssertFalse(archive.entries.keys.contains {$0.hasPrefix("3D/Objects/")})
+        let root=try XMLTree.parse(archive.read("3D/3dmodel.model"))
+        XCTAssertTrue(root.child("resources")?.all("object").isEmpty ?? true,"A transport package must not upload the original project meshes.")
+        XCTAssertEqual(try ModelLoader.load(url:url).format,"G-CODE")
+        try package.verifyUnchanged()
+    }
     @MainActor func testSTLOBJAndZIPCreatePlacedToolpathsWithoutChangingOriginals() async throws {
         let overrides=["machine_start_gcode":"G90\nM83\n","machine_end_gcode":"M400\n","brim_width":"0","skirt_loops":"0","enable_prime_tower":"0"]
         for (name,ext) in [("STL-Slicing-Test","stl"),("OBJ-Slicing-Test","obj"),("OBJ-Slicing-Test","zip")] {
@@ -15,6 +30,7 @@ final class LocalSlicerTests:XCTestCase {
             XCTAssertGreaterThan(model.bounds.0.x,100);XCTAssertLessThan(model.bounds.1.x,145)
             XCTAssertLessThan(model.bounds.1.z,3)
             XCTAssertEqual(try Data(contentsOf:source),original)
+            try verifyPrintPackage(slicer,gcode:output,printer:"Bambu Lab X1 Carbon")
         }
     }
     @MainActor func testLayerHeightOverrideChangesActualSlicingAndInvalidSettingFails() async throws {
@@ -54,6 +70,26 @@ final class LocalSlicerTests:XCTestCase {
         XCTAssertGreaterThan(model.parts.reduce(0){$0+$1.vertices.count},20)
         XCTAssertEqual(try Data(contentsOf:source),original)
         XCTAssertEqual(try GCodeExport.read(source:result).data,data)
+        try verifyPrintPackage(slicer,gcode:result)
+        let package=try XCTUnwrap(slicer.printPackage)
+        let configuration=try XCTUnwrap(slicer.printConfiguration)
+        let store=ViewerStore();store.open([source],persist:false)
+        for _ in 0..<200 {if !store.busy {break};try await Task.sleep(nanoseconds:50_000_000)}
+        try await store.acceptSlice(result,package:package,configuration:configuration,from:source)
+        let saved=try XCTUnwrap(store.generatedPrintPackage)
+        let savedConfiguration=try XCTUnwrap(store.generatedPrintConfiguration)
+        defer {try? FileManager.default.removeItem(at:saved.deletingLastPathComponent())}
+        slicer.cleanup()
+        XCTAssertFalse(FileManager.default.fileExists(atPath:package.path))
+        XCTAssertTrue(store.recent.contains(saved))
+        let persisted=try BambuPrintPackage.read(saved,expectedGCode:try XCTUnwrap(store.generatedGCode))
+        try persisted.validateConfiguration(savedConfiguration)
+        XCTAssertFalse(store.recent.contains(savedConfiguration),"A metadata-only transport companion must not appear as an openable model.")
+        XCTAssertEqual(persisted.gcodeSHA256,BambuPrintPackage.digest(data))
+        XCTAssertEqual(try ModelLoader.load(url:saved).format,"G-CODE")
+        var changed=try Data(contentsOf:saved);changed.append(0)
+        try changed.write(to:saved)
+        XCTAssertThrowsError(try persisted.verifyUnchanged(),"A modified on-disk job must never be dispatched using an old approval.")
     }
     @MainActor func testProjectSupportsSurviveSlicing() async throws {
         let source=try XCTUnwrap(Bundle(for:Self.self).url(forResource:"Stuetzen-Slicing-Test",withExtension:"3mf",subdirectory:"SlicingFixtures"))
@@ -72,6 +108,7 @@ final class LocalSlicerTests:XCTestCase {
             let profile=try XCTUnwrap(slicer.profiles.first(where:{$0.name == "Bambu Lab \(model) 0.4 nozzle"}))
             let output=try await slicer.slice(source,profile:profile.id,plate:0)
             XCTAssertGreaterThan(try ModelLoader.load(url:output).layers,1)
+            try verifyPrintPackage(slicer,gcode:output,printer:"Bambu Lab \(model)")
         }
     }
     @MainActor func testSelectedSecondPlateKeepsLocalPrinterCoordinates() async throws {
@@ -85,6 +122,7 @@ final class LocalSlicerTests:XCTestCase {
         XCTAssertGreaterThan(model.bounds.0.x,100)
         XCTAssertLessThan(model.bounds.1.x,150)
         XCTAssertLessThan(model.bounds.1.x-model.bounds.0.x,10)
+        try verifyPrintPackage(slicer,gcode:output)
     }
     @MainActor func testPrivateRealBambuProjectAndSlicedArchive() async throws {
         let documents=FileManager.default.urls(for:.documentDirectory,in:.userDomainMask)[0]
@@ -100,6 +138,7 @@ final class LocalSlicerTests:XCTestCase {
             let loaded=try ModelLoader.load(url:output)
             XCTAssertGreaterThan(loaded.layers,5)
             XCTAssertGreaterThan(Set(loaded.parts.map {[$0.color.x,$0.color.y,$0.color.z]}).count,1,"The real two-colour Bambu project must retain multiple filament colours.")
+            try verifyPrintPackage(slicer,gcode:output)
             XCTAssertEqual(try Data(contentsOf:source),original)
         }
     }

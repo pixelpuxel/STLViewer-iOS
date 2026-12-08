@@ -99,6 +99,12 @@ void initializeInventory(DynamicPrintConfig& config,bool preserveInventory) {
         if(map->values.size()!=count)map->values.resize(count,map->values.empty()?1:map->values.front());
     }
     auto diameters=config.option<ConfigOptionFloats>("nozzle_diameter")->values;
+    // Expand only broadcast machine enum values. The general upstream
+    // set_num_extruders also resizes legacy options shared with filament
+    // settings and could truncate distinct settings in a multicolour project.
+    for(const char *key:{"extruder_type","nozzle_volume_type"})
+        if(auto *option=config.option<ConfigOptionEnumsGeneric>(key);option && option->values.size()==1 && diameters.size()>1)
+            option->values.resize(diameters.size(),option->values.front());
     auto maximum=config.option<ConfigOptionInts>("extruder_max_nozzle_count")->values;
     // Keep an explicitly stored project inventory; synthesize only absent defaults.
     auto *stored=config.option<ConfigOptionInts>("extruder_nozzle_count",true);
@@ -173,7 +179,7 @@ int sv_slice_configuration(SVSliceJob *job,const char *source,const char *profil
 }
 int sv_slice_run(SVSliceJob *job,const char *source,const char *profile,int plateIndex,const char *output,const char *temporary,const char *bedType,const char *overrides) {
     if(!job)return 1;
-    std::string staging;
+    std::string staging,packageStaging,configurationStaging;
     try {
         std::lock_guard<std::mutex> lock(engineMutex);
         check(job);set_temporary_dir(temporary);set_logging_level(1);job->phase=0;
@@ -227,8 +233,62 @@ int sv_slice_run(SVSliceJob *job,const char *source,const char *profile,int plat
         arena.execute([&]{job->print.process();check(job);job->phase=3;job->print.export_gcode(staging,&result);});
         check(job);
         if(std::rename(staging.c_str(),output)!=0)throw std::runtime_error("Die geslicte Datei konnte nicht gespeichert werden.");
-        job->result=json({{"path",output},{"engine",sv_slice_engine_version()},{"plate",plateIndex},
+        // Build the same native transport format used by Studio/DruckWerk.
+        // One selected plate, with no source meshes or unrelated project plates.
+        for(const auto& key:config.keys()) {
+            auto *option=config.option(key);auto *definition=print_config_def.get(key);
+            if(option && definition && option->type()==coEnums && definition->enum_keys_map) {
+                if(definition->nullable)static_cast<ConfigOptionEnumsGenericNullable*>(option)->keys_map=definition->enum_keys_map;
+                else static_cast<ConfigOptionEnumsGeneric*>(option)->keys_map=definition->enum_keys_map;
+            }
+        }
+        PlateData plate;plate.plate_index=0;plate.plate_name="Druckplatte 1";
+        for(size_t o=0;o<model.objects.size();++o)for(size_t i=0;i<model.objects[o]->instances.size();++i)
+            if(model.objects[o]->instances[i]->is_printable())plate.objects_and_instances.emplace_back(int(o),int(i));
+        plate.gcode_file=output;plate.is_sliced_valid=true;
+        plate.printer_model_id=value(config,"printer_model");
+        plate.nozzle_diameters=value(config,"nozzle_diameter");
+        plate.nozzle_volume_types=value(config,"nozzle_volume_type");
+        plate.filament_maps=result.filament_maps;
+        plate.limit_filament_maps=result.limit_filament_maps;
+        plate.layer_filaments=result.layer_filaments;
+        plate.filament_change_sequence=result.filament_change_sequence;
+        plate.nozzle_change_sequence=result.nozzle_change_sequence;
+        plate.optimal_assignment=result.optimal_assignment;
+        plate.pause_printing=result.pause_printing;
+        plate.toolpath_outside=result.toolpath_outside;
+        plate.is_label_object_enabled=result.label_object_enabled;
+        plate.is_support_used=job->print.is_support_used();
+        plate.gcode_prediction=std::to_string(int(result.print_statistics.modes[size_t(PrintEstimatedStatistics::ETimeMode::Normal)].time));
+        plate.gcode_weight=std::to_string(job->print.print_statistics().total_weight);
+        plate.parse_filament_info(&result);
+        // The native processor supplies usage/groups; the desktop fills these
+        // material attributes from the effective print config before export.
+        const auto *colors=config.option<ConfigOptionStrings>("filament_colour");
+        const auto *ids=config.option<ConfigOptionStrings>("filament_ids");
+        for(auto& filament:plate.slice_filaments_info) {
+            std::string displayed;filament.type=config.get_filament_type(displayed,filament.id);
+            filament.color=colors && !colors->values.empty()?colors->get_at(filament.id):"#FFFFFF";
+            filament.filament_id=ids && !ids->values.empty()?ids->get_at(filament.id):"";
+        }
+        const auto package=std::string(output)+".3mf";
+        packageStaging=package+".partial.3mf";
+        StoreParams store;store.path=packageStaging.c_str();store.model=&model;store.config=&config;
+        store.plate_data_list={&plate};store.export_plate_idx=0;
+        store.strategy=SaveStrategy::Silence|SaveStrategy::WithGcode|SaveStrategy::WithSliceInfo|SaveStrategy::SkipModel|SaveStrategy::Zip64;
+        store.proFn=[job](int,int,int,bool& cancel){cancel=job->cancelled;};
+        if(!store_bbs_3mf(store))throw std::runtime_error("Das native Bambu-Druckpaket konnte nicht erstellt werden.");
+        check(job);
+        if(std::rename(packageStaging.c_str(),package.c_str())!=0)throw std::runtime_error("Das Druckpaket konnte nicht gespeichert werden.");
+        const auto configuration=std::string(output)+".config.3mf";
+        configurationStaging=configuration+".partial.3mf";
+        store.path=configurationStaging.c_str();
+        store.strategy=SaveStrategy::Silence|SaveStrategy::WithSliceInfo|SaveStrategy::SkipModel|SaveStrategy::Zip64;
+        if(!store_bbs_3mf(store))throw std::runtime_error("Die Bambu-Transportkonfiguration konnte nicht erstellt werden.");
+        check(job);
+        if(std::rename(configurationStaging.c_str(),configuration.c_str())!=0)throw std::runtime_error("Die Transportkonfiguration konnte nicht gespeichert werden.");
+        job->result=json({{"path",output},{"package",package},{"configuration",configuration},{"engine",sv_slice_engine_version()},{"plate",plateIndex},
             {"printer",value(config,"printer_model")},{"nozzle",value(config,"nozzle_diameter")}}).dump();
         job->progress=1;job->phase=4;return 0;
-    } catch(...) {if(!staging.empty())std::remove(staging.c_str());return failure(job);}
+    } catch(...) {if(!staging.empty())std::remove(staging.c_str());if(!packageStaging.empty())std::remove(packageStaging.c_str());if(!configurationStaging.empty())std::remove(configurationStaging.c_str());return failure(job);}
 }

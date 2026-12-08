@@ -13,34 +13,6 @@ struct SliceProject:Decodable {
 }
 struct SliceProfile:Decodable,Identifiable {let id:String;let name:String;let material:String;let process:String}
 
-/// Use the same triangulated geometry as the viewer, without changing axes,
-/// scale, part positions or the original OBJ/MTL/texture files.
-enum SlicingMesh {
-    static func prepare(_ source:URL,in directory:URL) throws ->URL {
-        if source.pathExtension.lowercased()=="3mf" {return source}
-        let model=try ModelLoader.load(url:source)
-        if model.format=="3MF" {
-            let target=directory.appendingPathComponent("Projekt.3mf")
-            try FileManager.default.copyItem(at:source,to:target);return target
-        }
-        guard ["STL","OBJ"].contains(model.format),model.triangleCount>0,model.triangleCount<=1_000_000 else {
-            throw ViewerError.invalid("Bitte STL, OBJ oder 3MF mit höchstens einer Million Dreiecken zum Slicen öffnen.")
-        }
-        var data=Data(repeating:0,count:80)
-        func append(_ value:UInt32) {var value=value.littleEndian;withUnsafeBytes(of:&value) {data.append(contentsOf:$0)}}
-        data.reserveCapacity(84+model.triangleCount*50);append(UInt32(model.triangleCount))
-        for part in model.parts where !part.lines {
-            for index in stride(from:0,to:part.vertices.count,by:3) {
-                append(0);append(0);append(0)
-                for vertex in part.vertices[index..<index+3] {append(vertex.x.bitPattern);append(vertex.y.bitPattern);append(vertex.z.bitPattern)}
-                data.append(contentsOf:[0,0])
-            }
-        }
-        let target=directory.appendingPathComponent("Modell.stl")
-        try data.write(to:target,options:.atomic);return target
-    }
-}
-
 /// The C++ worker and progress reader keep this owner alive until both have stopped.
 private final class SliceOperation:@unchecked Sendable {
     let handle:OpaquePointer
@@ -65,12 +37,14 @@ private final class SliceOperation:@unchecked Sendable {
     @Published var preparing=false
     @Published var running=false
     @Published var error:String?
+    private(set) var printPackage:URL?
+    private(set) var printConfiguration:URL?
     private var operation:SliceOperation?
     private var workingDirectory:URL?
     private var preparedSource:URL?
     private var inspectedSource:URL?
     var configurationSource:URL? {preparedSource}
-    var phaseText:String {switch phase {case 0:return "Modell lesen";case 1:return "Druckprofil prüfen";case 2:return "Modell lokal slicen";case 3:return "G-Code schreiben";default:return "Abgeschlossen"}}
+    var phaseText:String {switch phase {case 0:return "Modell lesen";case 1:return "Druckprofil prüfen";case 2:return "Modell lokal slicen";case 3:return "Geslicte Dateien schreiben";default:return "Abgeschlossen"}}
     deinit {if let directory=workingDirectory {try? FileManager.default.removeItem(at:directory)}}
     func cancel() {operation?.cancel()}
     func cleanup() {
@@ -104,7 +78,7 @@ private final class SliceOperation:@unchecked Sendable {
     func slice(_ source:URL,profile:String,plate:Int,bedType:String="",overrides:[String:String]=[:]) async throws ->URL {
         guard !running,!preparing else {throw ViewerError.invalid("Der Slicer ist bereits beschäftigt.")}
         guard let input=preparedSource,inspectedSource==source else {throw ViewerError.invalid("Bitte das Modell zuerst im Slicing-Fenster laden.")}
-        running=true;error=nil;progress=0;phase=0
+        running=true;error=nil;progress=0;phase=0;printPackage=nil;printConfiguration=nil
         defer {running=false;operation=nil}
         let op=try SliceOperation();operation=op
         let folder=try workingDirectory ?? directory()
@@ -124,11 +98,14 @@ private final class SliceOperation:@unchecked Sendable {
             }
         }
         defer {monitor.cancel()}
-        _ = try await withTaskCancellationHandler {
+        let result = try await withTaskCancellationHandler {
             try await Task.detached(priority:.userInitiated) {
                 try op.result(sv_slice_run(op.handle,input.path,profilePath,Int32(plate),output.path,folder.path,selectedBed,encoded))
             }.value
         } onCancel:{op.cancel()}
+        struct NativeResult:Decodable {let package:String;let configuration:String}
+        let native=try JSONDecoder().decode(NativeResult.self,from:result)
+        printPackage=URL(fileURLWithPath:native.package);printConfiguration=URL(fileURLWithPath:native.configuration)
         progress=1;phase=4
         return output
     }
@@ -136,7 +113,7 @@ private final class SliceOperation:@unchecked Sendable {
 
 struct SlicingSheet:View {
     let source:URL
-    let finished:(URL) async throws ->Void
+    let finished:(URL,URL,URL) async throws ->Void
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var preferences:SlicerPreferences
     @StateObject private var slicer=LocalSlicer()
@@ -188,9 +165,9 @@ struct SlicingSheet:View {
     }
     @ViewBuilder private var slicingControls:some View {
         if slicer.running || importing {
-            VStack(spacing:8) {ProgressView(value:Double(slicer.progress));Text(importing ? "Druckpfad in Bibliothek übernehmen …":slicer.phaseText);Text("\(Int(slicer.progress*100)) %").monospacedDigit();Button("Slicen abbrechen",role:.destructive) {slicer.cancel()}.disabled(importing)}
+            VStack(spacing:8) {ProgressView(value:Double(slicer.progress));Text(importing ? "Druckpaket in der Bibliothek speichern …":slicer.phaseText);Text("\(Int(slicer.progress*100)) %").monospacedDigit();Button("Slicen abbrechen",role:.destructive) {slicer.cancel()}.disabled(importing)}
         } else {
-            Button {Task {do {let output=try await slicer.slice(source,profile:profile,plate:plate,bedType:bedType,overrides:preferences.overrides);importing=true;defer {importing=false};try await finished(output);slicer.cleanup();dismiss()} catch is CancellationError {} catch {slicer.error=error.localizedDescription}}} label:{Label("Lokal slicen",systemImage:"square.3.layers.3d").font(.headline).frame(maxWidth:.infinity,minHeight:44)}.buttonStyle(.borderedProminent).tint(accent).foregroundStyle(.black).disabled(slicer.project?.hasProfile != true && profile.isEmpty)
+            Button {Task {do {let output=try await slicer.slice(source,profile:profile,plate:plate,bedType:bedType,overrides:preferences.overrides);guard let package=slicer.printPackage,let configuration=slicer.printConfiguration else {throw ViewerError.invalid("Das geslicte Druckpaket fehlt.")};importing=true;defer {importing=false};try await finished(output,package,configuration);slicer.cleanup();dismiss()} catch is CancellationError {} catch {slicer.error=error.localizedDescription}}} label:{Label("Lokal slicen",systemImage:"square.3.layers.3d").font(.headline).frame(maxWidth:.infinity,minHeight:44)}.buttonStyle(.borderedProminent).tint(accent).foregroundStyle(.black).disabled(slicer.project?.hasProfile != true && profile.isEmpty)
         }
     }
 

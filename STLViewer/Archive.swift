@@ -32,7 +32,9 @@ struct ModelArchive {
             let size = data.u32(cursor + 24); total += size
             guard size <= 256 * 1024 * 1024, total <= 768 * 1024 * 1024 else { throw ViewerError.invalid("Das entpackte Archiv ist zu groß (maximal 768 MB).") }
             let name = String(decoding: data[(cursor + 46)..<(cursor + 46 + length)], as: UTF8.self)
-            entries[Self.clean(name)] = Entry(offset: data.u32(cursor + 42), compressed: data.u32(cursor + 20), size: size, method: data.u16(cursor + 10), crc: data.u32(cursor + 16))
+            let key=Self.clean(name)
+            guard entries[key] == nil else {throw ViewerError.invalid("Das Archiv enthält mehrdeutige doppelte Dateieinträge.")}
+            entries[key] = Entry(offset: data.u32(cursor + 42), compressed: data.u32(cursor + 20), size: size, method: data.u16(cursor + 10), crc: data.u32(cursor + 16))
             cursor += 46 + length + extra + comment
         }
     }

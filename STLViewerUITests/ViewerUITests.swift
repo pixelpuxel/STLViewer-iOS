@@ -6,8 +6,10 @@ final class ViewerUITests:XCTestCase {
         for _ in 0..<12 {
             if element.isHittable {return}
             let above=element.exists && element.frame.midY<scroll.frame.minY
-            let start=scroll.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:above ? 0.25:0.8))
-            let end=scroll.coordinate(withNormalizedOffset:CGVector(dx:0.5,dy:above ? 0.65:0.4))
+            // Scroll in the padding: dragging through the centre can grab the
+            // layer slider rather than scroll the tools containing the export.
+            let start=scroll.coordinate(withNormalizedOffset:CGVector(dx:0.98,dy:above ? 0.25:0.8))
+            let end=scroll.coordinate(withNormalizedOffset:CGVector(dx:0.98,dy:above ? 0.65:0.4))
             start.press(forDuration:0.1,thenDragTo:end,withVelocity:.slow,thenHoldForDuration:0.2)
         }
     }
@@ -43,7 +45,6 @@ final class ViewerUITests:XCTestCase {
         let cloud=XCTAttachment(screenshot:app.screenshot());cloud.name="Bambu-Konto-Anmeldung";cloud.lifetime = .keepAlways;add(cloud)
         app.navigationBars.buttons.element(boundBy:0).tap();app.buttons["Fertig"].tap()
         for (name,ext) in [("STL-Slicing-Test","stl"),("OBJ-Slicing-Test","obj")] {
-            app.terminate();app.launch()
             let file=app.buttons["recentFile.\(name).\(ext)"]
             XCTAssertTrue(file.waitForExistence(timeout:15));reveal(file,in:app);file.tap()
             let open=app.buttons["openSlicer"]
@@ -57,6 +58,8 @@ final class ViewerUITests:XCTestCase {
             slice.tap()
             XCTAssertTrue(app.navigationBars["Modell lokal slicen"].waitForNonExistence(timeout:120),app.debugDescription)
             XCTAssertTrue(app.staticTexts["G-CODE"].waitForExistence(timeout:20))
+            let package=app.buttons["exportPrintPackage"]
+            reveal(package,in:app);XCTAssertTrue(package.isHittable,app.debugDescription)
             let output=XCTAttachment(screenshot:app.screenshot());output.name="\(ext)-Geslicter-Druckpfad";output.lifetime = .keepAlways;add(output)
         }
     }
