@@ -20,6 +20,12 @@ Optional: unmittelbare Bambu-Anmeldung per Passwort oder E-Mail-Code, Druckerlis
 
 Netzwerkverträge auf macOS ohne Bambu-Konto prüfen: `bash scripts/test-native-network.sh`. Paket-/Speicherprüfung mit dem echten iOS-Simulator-Code, auch ohne gebootete Oberfläche: `python3 scripts/test-native-print-package.py --device <eigene-Simulator-UUID>`. Die verwendeten Druck-/Materialdaten sind synthetische Fixtures. Der optionale Schalter `--druckwerk-worker <Pfad>` vergleicht Pakete mit dem dort vorhandenen lesenden Parser; er ist keine Laufzeitabhängigkeit der App.
 
+## E-Mail-Code-Anmeldung
+
+Ab Build 13 werden erfolgreiche Code-Versandbestätigungen ohne JSON-Inhalt richtig verarbeitet. „Vorhandenen Code eingeben“ öffnet die Code-Eingabe ohne erneute E-Mail-Anforderung. Die Tastatur kann über „Fertig“ geschlossen werden. Ablehnungen bleiben Fehler; eine leere Loginantwort erzeugt keine Sitzung. Eine Anmeldung wird erst nach gültigem Token, Druckerliste und Kontoidentität gespeichert.
+
+Die Prüfung verwendet URLProtocol-Antworten und einen iPhone-UI-Test mit einer ungültigen Testadresse; sie verschickt keine echte E-Mail und löst keine Druckeraktion aus.
+
 ## Getrennter lokaler Netzwerkprototyp
 
 Nicht im TestFlight-Build 11 enthalten: [RuntimePrototype](Networking/RuntimePrototype) führt das unveränderte originale Linux-Netzwerkmodul über einen JIT-freien Interpreter lokal aus. Im iOS-Simulator sind Modulinitialisierung, Agent-Erzeugung und Rückkehr zum eingebetteten Host geprüft. Kontoverbindung und Druckversand sind darüber noch nicht geprüft. Die erforderliche Isolation gegenüber dem App-Prozess und die Verteilung sind offen; das ist kein bereits eingebauter Cloud-Druckstart. Proprietäre Module und Kontodaten werden nicht mit diesem Quellversuch verteilt.

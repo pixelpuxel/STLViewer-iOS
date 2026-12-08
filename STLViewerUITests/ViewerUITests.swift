@@ -1,6 +1,25 @@
 import XCTest
 import UIKit
 final class ViewerUITests:XCTestCase {
+    func testPreviouslyReceivedBambuCodeCanBeEnteredWithoutResending() {
+        continueAfterFailure=false
+        let app=XCUIApplication();app.launch()
+        app.buttons["Einstellungen"].tap();app.buttons["Bambu-Konto & Drucker"].tap()
+        let email=app.textFields["Bambu-E-Mail"]
+        XCTAssertTrue(email.waitForExistence(timeout:15));email.tap();email.typeText("qa@example.invalid")
+        let dismissKeyboard=app.buttons["dismissBambuKeyboard"]
+        XCTAssertTrue(dismissKeyboard.waitForExistence(timeout:10));dismissKeyboard.tap()
+        let existing=app.buttons["Vorhandenen Code eingeben"]
+        reveal(existing,in:app);XCTAssertTrue(existing.isHittable);existing.tap()
+        let code=app.textFields["Bestätigungscode aus der E-Mail"]
+        XCTAssertTrue(code.waitForExistence(timeout:10));XCTAssertFalse(app.buttons["Code bestätigen"].isEnabled)
+        code.tap();code.typeText("123456")
+        XCTAssertTrue(dismissKeyboard.waitForExistence(timeout:10));dismissKeyboard.tap()
+        XCTAssertTrue(app.buttons["Code bestätigen"].isEnabled)
+        XCTAssertFalse(app.secureTextFields["Bambu-Passwort"].exists)
+        let proof=XCTAttachment(screenshot:app.screenshot());proof.name="Vorhandenen-Bambu-Code-eingeben";proof.lifetime = .keepAlways;add(proof)
+        // No real email, login request or printer command is triggered.
+    }
     private func reveal(_ element:XCUIElement,in app:XCUIApplication) {
         let scroll=app.collectionViews.firstMatch.exists ? app.collectionViews.firstMatch:app.scrollViews.firstMatch
         for _ in 0..<12 {

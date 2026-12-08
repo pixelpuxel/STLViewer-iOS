@@ -32,6 +32,47 @@ final class BambuCloudTests:XCTestCase {
         let config=URLSessionConfiguration.ephemeral;config.protocolClasses=[CloudProtocol.self]
         return BambuCloudAPI(session:URLSession(configuration:config))
     }
+    @MainActor func testSuccessfulCodeAcknowledgementsAlwaysExposeCodeEntryWithoutConnecting() async {
+        for (status,body) in [(200,""),(204,""),(200," \r\n"),(200,"success"),(200,"\"success\""),(200,"null"),(200,"{\"code\":\"0\",\"error\":null}"),(200,"{\"success\":true}")] {
+            let storage=MemoryBambuCredentials()
+            let store=BambuCloudStore(api:api([(status,body)]),storage:storage)
+            await store.sendCode(account:"qa@example.invalid",region:.global)
+            XCTAssertNil(store.error,"Acknowledgement: \(status), \(body)")
+            XCTAssertTrue(store.verification);XCTAssertNil(store.credentials);XCTAssertNil(storage.saved)
+            XCTAssertEqual(CloudProtocol.paths,["/v1/user-service/user/sendemail/code"])
+        }
+    }
+    @MainActor func testRejectedAndUnrecognizableCodeAcknowledgementsAreNotClaimedAsSuccess() async {
+        for (status,body) in [(429,""),(200,"<html>challenge</html>"),(200,"{"),(200,"{\"success\":false}"),(200,"{\"code\":\"1\"}"),(200,"{\"code\":1}"),(200,"{\"error\":\"rejected\"}")] {
+            let storage=MemoryBambuCredentials()
+            let store=BambuCloudStore(api:api([(status,body)]),storage:storage)
+            await store.sendCode(account:"qa@example.invalid",region:.global)
+            XCTAssertNotNil(store.error);XCTAssertFalse(store.verification);XCTAssertNil(storage.saved)
+        }
+    }
+    @MainActor func testPreviouslyReceivedCodeCanBeUsedWithoutAnotherEmailRequest() async {
+        let client=api([(200,"{\"accessToken\":\"test-session-only\"}"),(200,"{\"devices\":[]}"),(200,"{\"uid\":\"12345\"}")])
+        let storage=MemoryBambuCredentials(),store=BambuCloudStore(api:client,storage:storage)
+        store.error="Previous acknowledgement could not be read"
+        store.useExistingCode()
+        XCTAssertTrue(store.verification);XCTAssertNil(store.error);XCTAssertTrue(CloudProtocol.paths.isEmpty);XCTAssertNil(storage.saved)
+        await store.login(account:"qa@example.invalid",password:"",code:"123456",region:.global)
+        XCTAssertNil(store.error);XCTAssertNotNil(store.credentials);XCTAssertNotNil(storage.saved)
+        XCTAssertEqual(CloudProtocol.paths,["/v1/user-service/user/login","/v1/iot-service/api/user/bind","/v1/design-user-service/my/preference"])
+    }
+    @MainActor func testPasswordChallengeWithEmptyAcknowledgementCanAcceptEmailCode() async {
+        let store=BambuCloudStore(api:api([(200,"{\"loginType\":\"verifyCode\"}"),(200,"")]),storage:MemoryBambuCredentials())
+        await store.login(account:"qa@example.invalid",password:"test-only",code:"",region:.global)
+        XCTAssertTrue(store.verification);XCTAssertNil(store.error);XCTAssertNil(store.credentials)
+    }
+    @MainActor func testEmptyLoginResponseNeverCreatesAnAuthenticatedSession() async {
+        let storage=MemoryBambuCredentials()
+        let store=BambuCloudStore(api:api([(200,"")]),storage:storage)
+        store.useExistingCode()
+        await store.login(account:"qa@example.invalid",password:"",code:"123456",region:.global)
+        XCTAssertNotNil(store.error);XCTAssertNil(storage.saved);XCTAssertNil(store.credentials)
+        XCTAssertEqual(CloudProtocol.paths,["/v1/user-service/user/login"])
+    }
     @MainActor func testSuccessfulLoginListsPrintersAndLogoutRemovesCredentials() async {
         let storage=MemoryBambuCredentials()
         let client=api([(200,"{\"accessToken\":\"test-session-only\"}"),(200,"{\"devices\":[{\"dev_id\":\"qa-id\",\"name\":\"Werkstatt\",\"dev_product_name\":\"H2D\",\"online\":true}]}"),(200,"{\"uid\":\"u_12345\"}")])

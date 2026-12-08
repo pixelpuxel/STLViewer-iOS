@@ -10,18 +10,19 @@ struct BambuSession:Codable {let account:String;let token:String;let region:Bamb
 struct BambuPrinter:Identifiable,Equatable {let id:String,name:String,model:String;let online:Bool}
 enum BambuLogin {case session(BambuSession),verification}
 enum BambuCloudError:LocalizedError {
-    case rejected(Int),invalidResponse,expired,keychain
+    case rejected(Int),invalidResponse,expired,keychain,codeRequestRejected
     var errorDescription:String? {switch self {
     case .rejected(let status):return "Bambu hat die Anfrage abgelehnt (HTTP \(status)). Bitte Anmeldung und Kontoregion prüfen."
     case .invalidResponse:return "Die Antwort von Bambu konnte nicht verarbeitet werden."
     case .expired:return "Die Bambu-Anmeldung ist abgelaufen. Bitte erneut anmelden."
     case .keychain:return "Die Bambu-Anmeldung konnte nicht sicher im Schlüsselbund gespeichert werden."
+    case .codeRequestRejected:return "Bambu hat die Code-Anfrage nicht bestätigt. Einen bereits erhaltenen E-Mail-Code kannst du über „Vorhandenen Code eingeben“ verwenden."
     }}
 }
 actor BambuCloudAPI {
     private let session:URLSession
     init(session:URLSession?=nil) {let configuration=URLSessionConfiguration.ephemeral;configuration.urlCache=nil;configuration.httpCookieStorage=nil;configuration.timeoutIntervalForRequest=30;self.session=session ?? URLSession(configuration:configuration)}
-    private func request(_ path:String,region:BambuRegion,token:String?=nil,body:[String:String]?=nil) async throws ->[String:Any] {
+    private func request(_ path:String,region:BambuRegion,token:String?=nil,body:[String:String]?=nil,acknowledgement:Bool=false) async throws ->[String:Any] {
         var request=URLRequest(url:URL(string:region.host+path)!);request.setValue("application/json",forHTTPHeaderField:"Accept")
         if let token {request.setValue("Bearer "+token,forHTTPHeaderField:"Authorization")}
         if let body {request.httpMethod="POST";request.httpBody=try JSONEncoder().encode(body);request.setValue("application/json",forHTTPHeaderField:"Content-Type")}
@@ -29,8 +30,18 @@ actor BambuCloudAPI {
         guard let response=response as? HTTPURLResponse else {throw BambuCloudError.invalidResponse}
         if response.statusCode==401,token != nil {throw BambuCloudError.expired}
         guard (200..<300).contains(response.statusCode) else {throw BambuCloudError.rejected(response.statusCode)}
-        guard let result=try JSONSerialization.jsonObject(with:data) as? [String:Any] else {throw BambuCloudError.invalidResponse}
-        return result
+        // Code delivery can succeed with an empty 200/204 response. Login and
+        // printer requests still require a JSON object; an empty body must
+        // never establish a session or fabricate an empty printer list.
+        if acknowledgement,data.allSatisfy({[9,10,13,32].contains($0)}) {return [:]}
+        let value=try? JSONSerialization.jsonObject(with:data,options:.fragmentsAllowed)
+        if let result=value as? [String:Any] {return result}
+        if acknowledgement {
+            if value is NSNull {return [:]}
+            let text=(value as? String) ?? String(data:data,encoding:.utf8)
+            if let text,["success","ok"].contains(text.trimmingCharacters(in:.whitespacesAndNewlines).lowercased()) {return [:]}
+        }
+        throw BambuCloudError.invalidResponse
     }
     func login(account:String,password:String?=nil,code:String?=nil,region:BambuRegion) async throws ->BambuLogin {
         var body=["account":account]
@@ -42,8 +53,15 @@ actor BambuCloudAPI {
         throw BambuCloudError.invalidResponse
     }
     func sendCode(account:String,region:BambuRegion) async throws {
-        let result=try await request("/v1/user-service/user/sendemail/code",region:region,body:["email":account,"type":"codeLogin"])
-        guard result["success"] as? Bool != false,(result["code"] as? Int ?? 0)==0 else {throw BambuCloudError.invalidResponse}
+        let result=try await request("/v1/user-service/user/sendemail/code",region:region,body:["email":account,"type":"codeLogin"],acknowledgement:true)
+        guard result["success"] as? Bool != false else {throw BambuCloudError.codeRequestRejected}
+        if let code=result["code"],!(code is NSNull) {
+            let number=(code as? Int) ?? (code as? String).flatMap(Int.init)
+            guard number==0 else {throw BambuCloudError.codeRequestRejected}
+        }
+        if let error=result["error"],!(error is NSNull) {
+            guard let text=error as? String,text.isEmpty else {throw BambuCloudError.codeRequestRejected}
+        }
     }
     func printers(_ credentials:BambuSession) async throws ->[BambuPrinter] {
         let result=try await request("/v1/iot-service/api/user/bind",region:credentials.region,token:credentials.token)
@@ -115,7 +133,10 @@ struct BambuKeychain:BambuCredentialStorage {
             let result=try await api.login(account:account.trimmingCharacters(in:.whitespacesAndNewlines),password:verification ? nil:password,code:verification ? code:nil,region:region)
             guard generation==self.generation else {return}
             switch result {
-            case .verification:try await api.sendCode(account:account,region:region);guard generation==self.generation else {return};verification=true
+            case .verification:
+                verification=true
+                try await api.sendCode(account:account.trimmingCharacters(in:.whitespacesAndNewlines),region:region)
+                guard generation==self.generation else {return}
             case .session(let session):
                 let devices=try await api.printers(session)
                 guard generation==self.generation else {return}
@@ -128,6 +149,10 @@ struct BambuKeychain:BambuCredentialStorage {
     func sendCode(account:String,region:BambuRegion) async {
         guard !busy else {return};let generation=self.generation;busy=true;error=nil;defer {busy=false}
         do {try await api.sendCode(account:account.trimmingCharacters(in:.whitespacesAndNewlines),region:region);if generation==self.generation {verification=true}} catch {if generation==self.generation {self.error=error.localizedDescription}}
+    }
+    func useExistingCode() {
+        guard !busy,credentials==nil else {return}
+        verification=true;error=nil
     }
     func refresh() async {
         guard !busy,let credentials else {return};let generation=self.generation;busy=true;error=nil;defer {busy=false}
