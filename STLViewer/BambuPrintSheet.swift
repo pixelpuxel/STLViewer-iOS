@@ -71,7 +71,7 @@ struct BambuPrintSheet:View {
                             if !hasOriginalModel {Text("Wähle die ursprüngliche STL-, OBJ- oder 3MF-Modelldatei. Aus G-Code allein lässt sich das Modell nicht neu slicen.").font(.caption).foregroundStyle(.secondary)}
                         }
                     }
-                    if ownsSelection,compatible,let descriptor=printing.descriptor {
+                    if ownsSelection,compatible,[.connecting,.ready,.checking,.sending,.accepted,.confirmed,.unknown].contains(printing.phase),let descriptor=printing.descriptor {
                         let pre=try? printing.preflight()
                         Section("Filamente · AMS-Zuordnung") {
                             ForEach(descriptor.filaments.indices,id:\.self) {index in

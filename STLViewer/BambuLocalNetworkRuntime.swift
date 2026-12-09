@@ -13,6 +13,12 @@ import Foundation
     private var cancelled=false
     private var dispatchToken:UUID?
 
+    nonisolated static func failureMessage(for code:Int32)->String {
+        if code==208 {return "Das lokale Druckmodul konnte nicht gelesen werden (208). Bitte STL Viewer aktualisieren und erneut verbinden."}
+        if (201...208).contains(code) || (-205 ... -200).contains(code) {return "Das lokale Druckmodul konnte nicht gestartet werden (\(code)). Bitte die App neu öffnen und erneut verbinden."}
+        return "Die Druckerverbindung wurde beendet (\(code))."
+    }
+
     nonisolated static func prepareRoot(bundle:Bundle = .main) throws ->URL {
         guard let payload=bundle.url(forResource:"RuntimePayload",withExtension:nil),
               let manifest=try JSONSerialization.jsonObject(with:Data(contentsOf:payload.appendingPathComponent("manifest.json"))) as? [String:Any],

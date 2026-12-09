@@ -8,6 +8,10 @@ Der eingebettete originale Bambu-Studio-FFF-Kern erzeugt G-Code auf dem Gerät. 
 
 Der direkte Bambu-Cloud-Versand ist ab Build 15 als Beta integriert. Ein physischer Druckstart wurde noch nicht bestätigt. Konto, Cloud-Broker, Zertifikatsinitialisierung und H2C-Bereitmeldung wurden auf der lokalen Original-SDK-Laufzeit live geprüft. Obergrenzen und Architektur stehen in [Slicing/README.md](Slicing/README.md).
 
+## Lokaler Modulstart ab Build 17
+
+Der Ladefehler208 wird behoben, indem Gastprogramm und ELF-Loader auf Lesbarkeit statt native Darwin-Ausführbarkeit geprüft werden. Der JIT-freie Interpreter und das unveränderte Original-SDK bleiben lokal. Ein gezielter Test reproduziert208 mit gesperrtem X_OK und besteht nach der Korrektur24 Gastaufrufe sowie das Laden des Originalmoduls bis zum absichtlich leeren Anmeldungseingang. Der Abbruch dort endet ohne SDK-Destruktorrennen.25 Offline-Versandverträge und iPhone-/iPad-UI-Prüfungen bestehen; ein physischer Druckstart ist damit weiterhin nicht bestätigt.
+
 ## Druckerprofilwechsel ab Build 16
 
 Der Versanddialog zeigt das tatsächliche Maschinen- und Düsenprofil der Datei und wählt nur einen Drucker desselben Modells voraus. Bei einem anderen Ziel führt „Für … neu slicen“ zur lokalen Neuberechnung mit dem passenden Profil und zurück zum Versanddialog. Neue lokale Slicing-Ergebnisse bewahren ein SHA-256-geprüftes Ausgangsmodell mit Quellplattenindex auf. Für ältere Ergebnisse kann das Original ausgewählt werden. Bestehende Maschinenanweisungen werden niemals nur umbenannt oder umetikettiert.

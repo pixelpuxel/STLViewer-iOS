@@ -58,3 +58,13 @@ Der App-Manager bindet Originalbytes/Prüfsummen, Platte, Maschinenmodell, Druck
 Ein lokaler Beleg wird vor GO geschrieben. Nach möglichem Versand gibt es keine automatische Wiederholung mit neuer Identität. SDK-Erfolg bedeutet Übergabe; erst eine frische Meldung mit dem genauen Auftragsnamen gilt als Druckerbestätigung. Unklare oder noch nicht bestätigte Übergaben müssen vor einem weiteren Vorbereiten vom Nutzer geprüft werden.
 
 Anmeldung und Herstellerantworten werden weder als URL/Argument/Umgebungsvariable noch als Quellartefakt gespeichert. Der App-Schlüsselbund schützt die Sitzung. Moduldateien und Belege liegen geschützt und ohne Backup im privaten App-Bereich. Ein Build-Manifest erlaubt ausschließlich die vorgesehenen Binär-/CA-/NSS-Ressourcen; keine Kontokonfiguration, Protokolle oder Zertifikatscaches aus Tests gelangen ins Paket.
+
+## Lesbare Gastdateien auf einem Host ohne Ausführungsfreigabe
+
+Ab Build17 prüft der C-Einstieg Gastprogramm und ELF-Loader über VfsAccess(R_OK). Ein faccessat(X_OK) des Darwin-Hosts ist keine Voraussetzung für die JIT-freie Interpretation der Gastdateien und kann auf einem echten iPhone trotz lesbarer700-Dateien scheitern. Die vorhandenen ELF-, Modus- und VFS-Prüfungen im Loader bleiben bestehen. Der Interpreter erzeugt weiterhin keine nativ ausführbaren Speicherseiten.
+
+RuntimeNoExecHarness.c überschreibt ausschließlich im separaten QA-Programm faccessat: X_OK liefert EACCES; alle anderen Prüfungen delegieren unverändert an Darwin. Mit den sechs kontofreien Probeprogrammen aus RuntimeBoundaryHarness.c muss die Produktionsbibliothek24 Aufrufe ohne FD-/CWD-Lecks abschließen. Die alte X_OK-Vorprüfung liefert stattdessen sofort208. Mit dem zusätzlichen Argument --sdk-load lädt derselbe Test das Originalmodul aus einem frischen, kontofreien Payload-Root mit qa-config/ und tmp/. Der Authentifizierungseingang bleibt /dev/null; erwartet werden die Ladephasen1–4 und Rückgabe6 am leeren Login, kein DW_READY oder GO. Dieser Test darf keine privaten Kontokonfigurationen verwenden.
+
+Die UI-Profilwechselprüfung benötigt vor jedem Lauf ein frisches X2D-Ergebnis über scripts/seed-profile-recovery-test.py <eigene-Simulator-UUID>, da sie selbst ein neues X1C-Ergebnis mit demselben sichtbaren Dateinamen erzeugt.
+
+Bei EOF am Login-Gate verwendet die eigene Bridge std::_Exit(6), da das Originalmodul zu diesem Zeitpunkt bereits Hintergrundthreads besitzt. Ein normales C++-return führte im gezielten Abbruchtest zu einem Destruktorabbruch91. Dieser Pfad erreicht keine Kontoanmeldung oder Dateiübertragung. Das Originalmodul selbst wird dafür nicht verändert.

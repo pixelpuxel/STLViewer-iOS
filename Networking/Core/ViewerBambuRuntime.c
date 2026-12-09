@@ -80,7 +80,10 @@ static int run_guest(const char*root,char*program,char**args,int input,int outpu
  if(!vfs_ready){if(VfsInit(root))return 201;fixed_root=strdup(root);vfs_ready=true;}
  if(!fixed_root||strcmp(fixed_root,root))return 207;
  if(VfsChdir("/"))return 205;
- if(VfsAccess(AT_FDCWD,program,X_OK,0) || VfsAccess(AT_FDCWD,"/lib64/ld-linux-x86-64.so.2",X_OK,0))return 208;
+ // Guest ELF files are read by the interpreter, never executed by Darwin.
+ // iOS may deny host X_OK even for a readable 0700 file in the app container.
+ // Keep the VFS/readability checks; the loader validates the ELF and file mode.
+ if(VfsAccess(AT_FDCWD,program,R_OK,0) || VfsAccess(AT_FDCWD,"/lib64/ld-linux-x86-64.so.2",R_OK,0))return 208;
  // The virtual stdio descriptors refer only to caller-owned channel copies.
  for(int guest=0;guest<3;guest++){
    struct VfsInfo*old=NULL;struct VfsInfo*wrapped=NULL;

@@ -80,7 +80,9 @@ int main(int argc,char**argv){
  ((int(*)(void*))symbol("bambu_network_start"))(agent);
  ((bool(*)(void*,bool,bool))symbol("bambu_network_start_discovery"))(agent,false,false);
  std::cout<<"SV_TRANSPORT_PHASE 4"<<std::endl;
- std::string login,target;std::getline(std::cin,login);std::getline(std::cin,target);if(login.empty()||target.empty())return 6;
+ // The module already owns background threads. EOF means cancelled before
+ // authentication; avoid C++/module destructor races, as on normal completion.
+ std::string login,target;std::getline(std::cin,login);std::getline(std::cin,target);if(login.empty()||target.empty())std::_Exit(6);
  ((int(*)(void*,std::string))symbol("bambu_network_change_user"))(agent,login);std::fill(login.begin(),login.end(),'\0');
  std::cout<<"SV_TRANSPORT_PHASE 5"<<std::endl;
  ((int(*)(void*))symbol("bambu_network_update_cert"))(agent);

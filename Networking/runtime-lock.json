@@ -17,7 +17,7 @@
     "files": {
       "lib64/ld-linux-x86-64.so.2": "c20a2dc8917c755f02b94049356320fe1f62ac7d9f8994731f807d9df39302da",
       "runtime/libbambu_networking.so": "bba49709c8dea14ba70251b43965646c0a5e2cde8fd133c64f764d425691bdf2",
-      "runtime/cloud-bridge": "69945514b9379ab8db5b9b895a3948fa98fde0df1ee2a8bbd681574dbc0398d9",
+      "runtime/cloud-bridge": "c445fc0d9949162e4cfdf2eb60fbcb3890fd8e05c382379cd260a53b77724656",
       "runtime/cert/slicer_base64.cer": "f504dc1c37bc9741b7a95198914e67f3f6f1d917b1e45eaa14b9e84eb7b51ec8",
       "etc/ssl/certs/ca-certificates.crt": "64e7c24b0536b525fb19b145768bd5e6e12ced0df3db837c34553ea789acd143",
       "usr/lib/x86_64-linux-gnu/libc.so.6": "3a15d66867d83762c7f2f1e37359cb8f6c5743edb369c65285cb0b1c4f7498bf",

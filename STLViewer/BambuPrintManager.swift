@@ -82,7 +82,7 @@ struct BambuPrintReceipt:Codable,Identifiable {
                 },receive:{[weak self] event in guard let self,self.generation==token else {return};try await self.receive(event)})
                 guard generation==token else {return}
                 if phase == .sending || (hasPassedStartGate && ![.accepted,.confirmed].contains(phase)) {phase = .unknown;message="Versandstatus unklar. Bitte den Drucker prüfen, bevor du erneut sendest.";try? persist("unknown")}
-                else if ![.accepted,.confirmed,.cancelled,.failed,.unknown].contains(phase) {throw ViewerError.invalid("Die Druckerverbindung wurde beendet (\(result)).")}
+                else if ![.accepted,.confirmed,.cancelled,.failed,.unknown].contains(phase) {throw ViewerError.invalid(BambuLocalNetworkRuntime.failureMessage(for:result))}
             } catch {
                 if generation==token,phase != .cancelled {let sent=hasPassedStartGate;self.error=error.localizedDescription;phase=sent ? .unknown:.failed;message=sent ? "Möglicherweise wurde der Auftrag bereits übergeben. Druckerstatus prüfen.":"Verbindung konnte nicht abgeschlossen werden.";if hasPassedStartGate {try? persist("unknown")}}
             }

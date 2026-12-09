@@ -12,6 +12,9 @@ def go(bed='hot_plate',mapping='',options='100000',plate='1',name='STL-Viewer-Te
 def run(payload,mode=None):
  return subprocess.run(args+(mode and [mode] or []),input=base+payload,text=True,capture_output=True,timeout=25)
 count=0
+p=subprocess.run(args,input='',text=True,capture_output=True,timeout=25)
+assert p.returncode==6 and 'DW_READY' not in p.stdout and 'DW_STAGE' not in p.stdout
+count+=1
 for bed,mapping in [('hot_plate',''),('textured_plate','[1,19,16,-1]'),('supertack_plate','')]:
  p=run(go(bed,mapping));assert p.returncode==0,p.stdout;assert 'DW_READY_V5' in p.stdout and 'DW_RESULT 0' in p.stdout and 'DW_STAGE 1 50' in p.stdout;assert 'private' not in p.stdout;count+=1
 for payload,expected in [(go(options='bad'),18),(go(plate='0'),18),(go(plate='1001'),18),(go(name='bad\tname'),11),(go(mapping='[65536]'),16),(go(mapping='[-2]'),16),(go(bed='unknown'),11),(go(token='bad'),17),('GO4\n',10),('',10)]:

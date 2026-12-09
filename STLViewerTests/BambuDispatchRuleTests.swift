@@ -2,6 +2,12 @@ import XCTest
 @testable import STLViewer
 
 final class BambuDispatchRuleTests:XCTestCase {
+    func testLocalLoaderFailureIsNotReportedAsPrinterDisconnection() {
+        XCTAssertTrue(BambuLocalNetworkRuntime.failureMessage(for:208).contains("lokale Druckmodul"))
+        XCTAssertFalse(BambuLocalNetworkRuntime.failureMessage(for:208).contains("Druckerverbindung"))
+        XCTAssertTrue(BambuLocalNetworkRuntime.failureMessage(for:207).contains("lokale Druckmodul"))
+        XCTAssertTrue(BambuLocalNetworkRuntime.failureMessage(for:19).contains("Druckerverbindung"))
+    }
     func testPrinterSelectionUsesSlicedMachineEvenWhenPreviousPrinterHasDifferentModel() throws {
         let printers=[BambuPrinter(id:"x1",name:"Test X1",model:"X1 Carbon",online:true),BambuPrinter(id:"x2",name:"Test X2",model:"X2D",online:true)]
         XCTAssertEqual(BambuDispatchDescriptor.preferredPrinter(for:"Bambu Lab X2D",among:printers,preferredID:"x1"),"x2")
