@@ -2,6 +2,36 @@ import XCTest
 @testable import STLViewer
 
 final class LocalSlicerTests:XCTestCase {
+    @MainActor func testActualX2DToX1CResliceKeepsOriginalAndProducesNewMachineInstructions() async throws {
+        let root=FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        try FileManager.default.createDirectory(at:root,withIntermediateDirectories:true)
+        defer {try? FileManager.default.removeItem(at:root)}
+        let fixture=try XCTUnwrap(Bundle(for:Self.self).url(forResource:"STL-Slicing-Test",withExtension:"stl",subdirectory:"SlicingFixtures"))
+        let source=root.appendingPathComponent("Profilwechsel-Test.stl"),bytes=try Data(contentsOf:fixture)
+        try bytes.write(to:source)
+        let slicer=LocalSlicer();defer {slicer.cleanup()}
+        await slicer.inspect(source)
+        let code=try await slicer.slice(source,profile:"bambu-lab-x2d-0-4-nozzle",plate:0,bedType:"Textured PEI Plate")
+        let store=ViewerStore(library:root.appendingPathComponent("Library"));store.open([source],persist:false)
+        for _ in 0..<200 {if !store.busy {break};try await Task.sleep(nanoseconds:50_000_000)}
+        try await store.acceptSlice(code,package:XCTUnwrap(slicer.printPackage),configuration:XCTUnwrap(slicer.printConfiguration),from:source)
+        let saved=try XCTUnwrap(store.generatedPrintPackage),oldBytes=try Data(contentsOf:saved)
+        XCTAssertEqual(try BambuPrintPackage.read(saved).printer,"Bambu Lab X2D")
+        try FileManager.default.removeItem(at:source)
+        let record=try XCTUnwrap(SavedPrintTransport.restore(for:saved)),original=try XCTUnwrap(record.originalModel)
+        XCTAssertEqual(try Data(contentsOf:original),bytes)
+        let reslicer=LocalSlicer();defer {reslicer.cleanup()}
+        await reslicer.inspect(original)
+        let newCode=try await reslicer.slice(original,profile:"bambu-lab-x1-carbon-0-4-nozzle",plate:record.sourcePlate,bedType:"Textured PEI Plate")
+        let plan=try BambuPrintPackage.read(XCTUnwrap(reslicer.printPackage),expectedGCode:newCode)
+        XCTAssertEqual(plan.printer,"Bambu Lab X1 Carbon");XCTAssertEqual(plan.nozzles,["0.4"])
+        XCTAssertEqual(try Data(contentsOf:saved),oldBytes,"A repair must reslice instead of relabelling the old executable file.")
+        XCTAssertEqual(try Data(contentsOf:original),bytes)
+        do {
+            _=try await reslicer.slice(original,profile:"bambu-lab-x1-carbon-0-4-nozzle",plate:0,overrides:["printer_model":"Bambu Lab X2D"])
+            XCTFail("Conflicting global machine overrides must not create an apparently compatible job.")
+        } catch {XCTAssertFalse(error is CancellationError)}
+    }
     @MainActor private func verifyPrintPackage(_ slicer:LocalSlicer,gcode:URL,printer:String?=nil) throws {
         let url=try XCTUnwrap(slicer.printPackage)
         let package=try BambuPrintPackage.read(url,expectedGCode:gcode)

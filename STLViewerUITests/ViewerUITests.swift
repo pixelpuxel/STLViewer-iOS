@@ -1,6 +1,36 @@
 import XCTest
 import UIKit
 final class ViewerUITests:XCTestCase {
+    func testWrongMachineCanBeReslicedForSelectedPrinter() {
+        continueAfterFailure=false
+        let app=XCUIApplication()
+        app.launchArguments=["--ui-printer-selection-test","-slicer.profile","bambu-lab-x2d-0-4-nozzle"]
+        app.launch()
+        let file=app.buttons["recentFile.Profilwechsel-Test-Platte-1.gcode"].firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout:20));reveal(file,in:app);file.tap()
+        let send=app.buttons["sendToBambuPrinter"]
+        XCTAssertTrue(send.waitForExistence(timeout:20));send.tap()
+        let destination=app.buttons["printDestination"]
+        XCTAssertTrue(destination.waitForExistence(timeout:20))
+        XCTAssertTrue(destination.label.contains("Test X2"),app.debugDescription)
+        destination.tap();app.buttons["Test X1 · X1 Carbon"].tap()
+        let mismatch=app.staticTexts["printerProfileMismatch"]
+        XCTAssertTrue(mismatch.waitForExistence(timeout:10))
+        XCTAssertFalse(app.buttons["connectPrintModule"].isEnabled)
+        let repair=app.buttons["resliceForPrinter"];reveal(repair,in:app)
+        let before=XCTAttachment(screenshot:app.screenshot());before.name="Profilkonflikt-mit-Neuslicen";before.lifetime = .keepAlways;add(before)
+        repair.tap()
+        let profile=app.buttons["sliceProfile"]
+        XCTAssertTrue(profile.waitForExistence(timeout:25))
+        XCTAssertTrue(profile.label.contains("X1 Carbon"),app.debugDescription)
+        let slice=app.buttons["Lokal slicen"];reveal(slice,in:app);slice.tap()
+        XCTAssertTrue(app.navigationBars["An Drucker senden"].waitForExistence(timeout:120))
+        XCTAssertTrue(destination.waitForExistence(timeout:15));XCTAssertTrue(destination.label.contains("Test X1"))
+        XCTAssertTrue(app.buttons["connectPrintModule"].isEnabled)
+        XCTAssertFalse(mismatch.exists)
+        let after=XCTAttachment(screenshot:app.screenshot());after.name="Neu-fuer-X1C-geslict";after.lifetime = .keepAlways;add(after)
+        // No connection, upload or physical printer command is triggered.
+    }
     func testPreviouslyReceivedBambuCodeCanBeEnteredWithoutResending() {
         continueAfterFailure=false
         let app=XCUIApplication();app.launch()

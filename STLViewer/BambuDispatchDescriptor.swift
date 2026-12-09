@@ -19,6 +19,11 @@ struct BambuDispatchDescriptor {
         ["X1 Carbon":"Bambu Lab X1 Carbon","BL-P001":"Bambu Lab X1 Carbon","X1C":"Bambu Lab X1 Carbon","O1D":"Bambu Lab H2D","H2D":"Bambu Lab H2D",
          "O1C":"Bambu Lab H2C","O1C2":"Bambu Lab H2C","H2C":"Bambu Lab H2C","N6":"Bambu Lab X2D","X2D":"Bambu Lab X2D"][value] ?? value
     }
+    static func preferredPrinter(for machine:String,among printers:[BambuPrinter],preferredID:String?)->String {
+        let matches=printers.filter {canonicalMachine($0.model)==canonicalMachine(machine)}
+        if let preferredID,matches.contains(where:{$0.id==preferredID && $0.online}) {return preferredID}
+        return matches.first(where:{$0.online})?.id ?? matches.first?.id ?? ""
+    }
     static func json(_ value:Any) throws ->String {
         String(decoding:try JSONSerialization.data(withJSONObject:value,options:[.sortedKeys,.withoutEscapingSlashes]),as:UTF8.self)
     }

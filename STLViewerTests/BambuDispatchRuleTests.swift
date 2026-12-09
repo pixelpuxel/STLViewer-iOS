@@ -2,6 +2,16 @@ import XCTest
 @testable import STLViewer
 
 final class BambuDispatchRuleTests:XCTestCase {
+    func testPrinterSelectionUsesSlicedMachineEvenWhenPreviousPrinterHasDifferentModel() throws {
+        let printers=[BambuPrinter(id:"x1",name:"Test X1",model:"X1 Carbon",online:true),BambuPrinter(id:"x2",name:"Test X2",model:"X2D",online:true)]
+        XCTAssertEqual(BambuDispatchDescriptor.preferredPrinter(for:"Bambu Lab X2D",among:printers,preferredID:"x1"),"x2")
+        XCTAssertEqual(BambuDispatchDescriptor.preferredPrinter(for:"Bambu Lab X1 Carbon",among:printers,preferredID:"x2"),"x1")
+        XCTAssertEqual(BambuDispatchDescriptor.preferredPrinter(for:"Bambu Lab H2C",among:printers,preferredID:"x1"),"")
+        let catalog=try JSONDecoder().decode([SliceProfile].self,from:Data(contentsOf:XCTUnwrap(Bundle.main.url(forResource:"catalog",withExtension:"json",subdirectory:"SlicingProfiles"))))
+        let profile=SliceProfile.preferred(for:"X1 Carbon",profiles:catalog,previous:"bambu-lab-x2d-0-4-nozzle")
+        XCTAssertEqual(profile,"bambu-lab-x1-carbon-0-4-nozzle")
+        XCTAssertEqual(try SliceProfile.machine(for:profile).nozzles,[0.4])
+    }
     func testNativeRulesMatchColourFamiliesAndKeepAMSBinding() throws {
         let rules=try BambuDispatchRules()
         XCTAssertEqual(try rules.call("filament-colors.js","filamentColorFamily",["#FF0000"]) as? String,"red")

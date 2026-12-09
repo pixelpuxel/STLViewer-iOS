@@ -3,9 +3,11 @@ import SwiftUI
 @MainActor final class SlicerPreferences:ObservableObject {
     @Published var overrides:[String:String] {didSet {if let data=try? JSONEncoder().encode(overrides) {UserDefaults.standard.set(data,forKey:"slicer.overrides")}}}
     @Published var profile:String {didSet {UserDefaults.standard.set(profile,forKey:"slicer.profile")}}
+    @Published var printerID:String {didSet {UserDefaults.standard.set(printerID,forKey:"slicer.printer")}}
     init() {
         overrides=(UserDefaults.standard.data(forKey:"slicer.overrides").flatMap {try? JSONDecoder().decode([String:String].self,from:$0)}) ?? [:]
         profile=UserDefaults.standard.string(forKey:"slicer.profile") ?? ""
+        printerID=UserDefaults.standard.string(forKey:"slicer.printer") ?? ""
     }
 }
 struct SlicerOption:Decodable,Identifiable {

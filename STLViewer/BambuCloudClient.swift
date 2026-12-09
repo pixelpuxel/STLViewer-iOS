@@ -138,7 +138,18 @@ struct BambuKeychain:BambuCredentialStorage {
     private let api:BambuCloudAPI
     private let storage:any BambuCredentialStorage
     private var generation=UUID()
-    init(api:BambuCloudAPI=BambuCloudAPI(),storage:any BambuCredentialStorage=BambuKeychain()) {self.api=api;self.storage=storage;do {credentials=try storage.load()} catch {self.error=error.localizedDescription}}
+    init(api:BambuCloudAPI=BambuCloudAPI(),storage:any BambuCredentialStorage=BambuKeychain()) {
+        self.api=api;self.storage=storage
+        #if DEBUG
+        // Offline UI fixture only. Never persisted, never part of a Release build.
+        if ProcessInfo.processInfo.arguments.contains("--ui-printer-selection-test") {
+            credentials=BambuSession(account:"qa@example.invalid",token:"offline-ui-fixture",region:.global);userID="offline-fixture"
+            printers=[BambuPrinter(id:"fixture-x1",name:"Test X1",model:"X1 Carbon",online:true),BambuPrinter(id:"fixture-x2",name:"Test X2",model:"X2D",online:true)]
+            return
+        }
+        #endif
+        do {credentials=try storage.load()} catch {self.error=error.localizedDescription}
+    }
     func login(account:String,password:String,code:String,region:BambuRegion) async {
         guard !busy else {return};let generation=self.generation;busy=true;error=nil;defer {busy=false}
         do {

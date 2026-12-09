@@ -13,6 +13,25 @@ struct SliceProject:Decodable {
 }
 struct SliceProfile:Decodable,Identifiable {let id:String;let name:String;let material:String;let process:String}
 
+extension SliceProfile {
+    struct Machine:Equatable {let name:String;let nozzles:[Double]}
+    static func machine(for id:String) throws ->Machine {
+        guard let url=Bundle.main.url(forResource:id,withExtension:"json",subdirectory:"SlicingProfiles"),
+              let config=try JSONSerialization.jsonObject(with:Data(contentsOf:url)) as? [String:Any],
+              let name=config["printer_model"] as? String,let values=config["nozzle_diameter"] as? [String],
+              !values.isEmpty else {throw ViewerError.invalid("Das Druckerprofil ist unvollständig.")}
+        let nozzles=values.compactMap(Double.init)
+        guard nozzles.count==values.count else {throw ViewerError.invalid("Die Düsen im Druckerprofil sind ungültig.")}
+        return Machine(name:BambuDispatchDescriptor.canonicalMachine(name),nozzles:nozzles)
+    }
+    static func preferred(for machine:String,profiles:[Self],previous:String)->String {
+        let name=BambuDispatchDescriptor.canonicalMachine(machine)
+        let matches=profiles.filter {(try? Self.machine(for:$0.id).name)==name}
+        if matches.contains(where:{$0.id==previous}) {return previous}
+        return matches.first(where:{(try? Self.machine(for:$0.id).nozzles.allSatisfy {$0==0.4})==true})?.id ?? matches.first?.id ?? ""
+    }
+}
+
 /// The C++ worker and progress reader keep this owner alive until both have stopped.
 private final class SliceOperation:@unchecked Sendable {
     let handle:OpaquePointer
@@ -105,6 +124,14 @@ private final class SliceOperation:@unchecked Sendable {
         } onCancel:{op.cancel()}
         struct NativeResult:Decodable {let package:String;let configuration:String}
         let native=try JSONDecoder().decode(NativeResult.self,from:result)
+        if !profile.isEmpty {
+            let expected=try SliceProfile.machine(for:profile)
+            let actual=try BambuPrintPackage.read(URL(fileURLWithPath:native.package),expectedGCode:output)
+            guard BambuDispatchDescriptor.canonicalMachine(actual.printer)==expected.name,
+                  actual.nozzles.compactMap(Double.init)==expected.nozzles else {
+                throw ViewerError.invalid("Eigene Slicer-Einstellungen widersprechen dem gewählten Druckerprofil. Bitte die eigenen Drucker- und Düsenwerte zurücksetzen und neu slicen.")
+            }
+        }
         printPackage=URL(fileURLWithPath:native.package);printConfiguration=URL(fileURLWithPath:native.configuration)
         progress=1;phase=4
         return output
@@ -113,14 +140,22 @@ private final class SliceOperation:@unchecked Sendable {
 
 struct SlicingSheet:View {
     let source:URL
-    let finished:(URL,URL,URL) async throws ->Void
+    var targetPrinter:BambuPrinter?=nil
+    var initialPlate=0
+    let finished:(URL,URL,URL,Int,String?) async throws ->Void
     @Environment(\.dismiss) private var dismiss
     @EnvironmentObject private var preferences:SlicerPreferences
+    @EnvironmentObject private var cloud:BambuCloudStore
     @StateObject private var slicer=LocalSlicer()
     @State private var profile=""
     @State private var plate=0
     @State private var bedType=""
     @State private var importing=false
+    @State private var selectedPrinterID=""
+    private var selectedPrinter:BambuPrinter? {cloud.printers.first {$0.id==selectedPrinterID} ?? (targetPrinter?.id==selectedPrinterID ? targetPrinter:nil)}
+    private var selectedMachine:String? {selectedPrinter.map {BambuDispatchDescriptor.canonicalMachine($0.model)}}
+    private var matchingProfiles:[SliceProfile] {guard let selectedMachine else {return slicer.profiles};return slicer.profiles.filter {(try? SliceProfile.machine(for:$0.id).name)==selectedMachine}}
+    private var canUseProject:Bool {guard slicer.project?.hasProfile==true else {return false};guard let selectedMachine else {return true};return BambuDispatchDescriptor.canonicalMachine(slicer.project?.printer ?? "")==selectedMachine}
     private let accent=Color(red:0.3,green:0.94,blue:0.8)
     var body:some View {
         NavigationStack {
@@ -130,10 +165,17 @@ struct SlicingSheet:View {
                 if let project=slicer.project {
                     Section("Druckplatte") {Picker("Platte",selection:$plate) {ForEach(project.plates) {Text($0.name).tag($0.index)}}}.disabled(slicer.running || importing)
                     Section("Drucker und Material") {
-                        Picker("Druckprofil",selection:$profile) {
-                            Text(project.hasProfile ? "Aus der 3MF übernehmen":"Bitte Druckprofil wählen").tag("")
-                            ForEach(slicer.profiles) {Text($0.name).tag($0.id)}
+                        if !cloud.printers.isEmpty {
+                            Picker("Zieldrucker",selection:$selectedPrinterID) {
+                                Text("Nur Druckprofil verwenden").tag("")
+                                ForEach(cloud.printers.filter {printer in slicer.profiles.contains {(try? SliceProfile.machine(for:$0.id).name)==BambuDispatchDescriptor.canonicalMachine(printer.model)}}) {printer in Text(printer.name+" · "+printer.model).tag(printer.id)}
+                            }.accessibilityIdentifier("sliceDestination")
                         }
+                        if let selectedPrinter {LabeledContent("Slicen für",value:selectedPrinter.name+" · "+selectedPrinter.model).accessibilityIdentifier("sliceTargetMachine")}
+                        Picker("Druckprofil",selection:$profile) {
+                            if selectedMachine==nil || canUseProject {Text(canUseProject ? "Aus der 3MF übernehmen":"Bitte Druckprofil wählen").tag("")}
+                            ForEach(matchingProfiles) {Text($0.name).tag($0.id)}
+                        }.accessibilityIdentifier("sliceProfile")
                         if profile.isEmpty && project.hasProfile {LabeledContent("Drucker",value:project.printer);LabeledContent("Düse",value:project.nozzle+" mm");LabeledContent("Material",value:project.material)}
                         else if let selected=slicer.profiles.first(where:{$0.id==profile}) {Text(selected.material);Text(selected.process).foregroundStyle(.secondary);Text("Prüfe, dass Drucker, Düse und eingelegtes Material zu diesem Standardprofil passen.").font(.caption).foregroundStyle(.secondary)}
                         Picker("Druckfläche",selection:$bedType) {
@@ -149,6 +191,9 @@ struct SlicingSheet:View {
                         if ["stl","obj","zip"].contains(source.pathExtension.lowercased()) {Text("STL-/OBJ-Geometrie wird in Millimetern unverändert ausgerichtet, auf die Druckfläche gesetzt und zentriert. Farben und Bildtexturen werden nicht automatisch Filamenten zugeordnet; geslicet wird mit dem gewählten Material.").font(.caption).foregroundStyle(.secondary)}
                     }.disabled(slicer.running || importing)
                     Section {NavigationLink {SlicerSettingsView(source:slicer.configurationSource,initialProfile:profile,plate:plate)} label:{Label("Slicer-Einstellungen",systemImage:"slider.horizontal.3")};if !preferences.overrides.isEmpty {Text("\(preferences.overrides.count) eigene Einstellungen überschreiben das Druckprofil.").font(.caption).foregroundStyle(.secondary)}}.disabled(slicer.running || importing)
+                    if ["printer_model","printer_variant","nozzle_diameter","printer_technology"].contains(where:{preferences.overrides[$0] != nil}) {
+                        Section {Button("Eigene Drucker- und Düsenwerte zurücksetzen") {for key in ["printer_model","printer_variant","nozzle_diameter","printer_technology"] {preferences.overrides.removeValue(forKey:key)}};Text("Andere eigene Einstellungen wie Schichthöhe und Stützen bleiben erhalten.").font(.caption).foregroundStyle(.secondary)}.disabled(slicer.running || importing)
+                    }
                     Section {Text(project.engine).font(.caption).foregroundStyle(.secondary);Text("Unabhängige iOS-Portierung des Bambu-Studio-Kerns. Kein Produkt von Bambu Lab.").font(.caption).foregroundStyle(.secondary)}
                 }
                 if let error=slicer.error {Section {Label(error,systemImage:"exclamationmark.triangle").foregroundStyle(.orange)}}
@@ -160,14 +205,25 @@ struct SlicingSheet:View {
         }
         .preferredColorScheme(.dark)
         .interactiveDismissDisabled(slicer.running || slicer.preparing || importing)
-        .task {await slicer.inspect(source);if let project=slicer.project {plate=project.plates.first?.index ?? 0;if !project.hasProfile {bedType="Textured PEI Plate";profile=preferences.profile};}}
+        .task {
+            await slicer.inspect(source)
+            if cloud.credentials != nil,cloud.printers.isEmpty {await cloud.refresh()}
+            if let project=slicer.project {
+                plate=project.plates.contains(where:{$0.index==initialPlate}) ? initialPlate:(project.plates.first?.index ?? 0)
+                selectedPrinterID=targetPrinter?.id ?? (cloud.printers.contains(where:{$0.id==preferences.printerID}) ? preferences.printerID:"")
+                if let selectedMachine {profile=SliceProfile.preferred(for:selectedMachine,profiles:slicer.profiles,previous:preferences.profile)}
+                else if !project.hasProfile {profile=preferences.profile}
+                if !project.hasProfile {bedType="Textured PEI Plate"}
+            }
+        }
+        .onChange(of:selectedPrinterID) {_,_ in if let selectedMachine {profile=SliceProfile.preferred(for:selectedMachine,profiles:slicer.profiles,previous:profile)}}
         .onDisappear {slicer.cancel();slicer.cleanup()}
     }
     @ViewBuilder private var slicingControls:some View {
         if slicer.running || importing {
             VStack(spacing:8) {ProgressView(value:Double(slicer.progress));Text(importing ? "Druckpaket in der Bibliothek speichern …":slicer.phaseText);Text("\(Int(slicer.progress*100)) %").monospacedDigit();Button("Slicen abbrechen",role:.destructive) {slicer.cancel()}.disabled(importing)}
         } else {
-            Button {Task {do {let output=try await slicer.slice(source,profile:profile,plate:plate,bedType:bedType,overrides:preferences.overrides);guard let package=slicer.printPackage,let configuration=slicer.printConfiguration else {throw ViewerError.invalid("Das geslicte Druckpaket fehlt.")};importing=true;defer {importing=false};try await finished(output,package,configuration);slicer.cleanup();dismiss()} catch is CancellationError {} catch {slicer.error=error.localizedDescription}}} label:{Label("Lokal slicen",systemImage:"square.3.layers.3d").font(.headline).frame(maxWidth:.infinity,minHeight:44)}.buttonStyle(.borderedProminent).tint(accent).foregroundStyle(.black).disabled(slicer.project?.hasProfile != true && profile.isEmpty)
+            Button {Task {do {let output=try await slicer.slice(source,profile:profile,plate:plate,bedType:bedType,overrides:preferences.overrides);guard let package=slicer.printPackage,let configuration=slicer.printConfiguration else {throw ViewerError.invalid("Das geslicte Druckpaket fehlt.")};if let selectedMachine {let plan=try BambuPrintPackage.read(package);guard BambuDispatchDescriptor.canonicalMachine(plan.printer)==selectedMachine else {throw ViewerError.invalid("Das gewählte Profil passt nicht zum Zieldrucker.")}};importing=true;defer {importing=false};try await finished(output,package,configuration,plate,selectedPrinter?.id);if !profile.isEmpty {preferences.profile=profile};if let selectedPrinter {preferences.printerID=selectedPrinter.id};slicer.cleanup();dismiss()} catch is CancellationError {} catch {slicer.error=error.localizedDescription}}} label:{Label("Lokal slicen",systemImage:"square.3.layers.3d").font(.headline).frame(maxWidth:.infinity,minHeight:44)}.buttonStyle(.borderedProminent).tint(accent).foregroundStyle(.black).disabled(profile.isEmpty && !canUseProject)
         }
     }
 

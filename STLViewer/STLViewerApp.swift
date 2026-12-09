@@ -7,8 +7,9 @@ import UniformTypeIdentifiers
     @StateObject private var printing=BambuPrintManager()
     var body: some Scene {WindowGroup {ContentView().environmentObject(cloud).environmentObject(preferences).environmentObject(printing)}}
 }
-private struct PrintPresentation:Identifiable {let package:URL;let configuration:URL;var plate:Int=1;var id:URL {package}}
-private struct SlicePresentation:Identifiable {let url:URL;var id:URL {url}}
+private struct PrintPresentation:Identifiable {let package:URL;let configuration:URL;var plate:Int=1;var printerID:String?=nil;var id:URL {package}}
+private struct SlicePresentation:Identifiable {let url:URL;var target:BambuPrinter?=nil;var initialPlate=0;var returnToPrint=false;var id:URL {url}}
+private struct ResliceRequest {let printer:BambuPrinter;let source:URL?;let sourcePlate:Int}
 
 struct ContentView:View {
     @StateObject private var store=ViewerStore()
@@ -19,6 +20,8 @@ struct ContentView:View {
     @State private var exporter=false
     @State private var slicePresentation:SlicePresentation?
     @State private var printPresentation:PrintPresentation?
+    @State private var pendingReslice:ResliceRequest?
+    @State private var pendingPrintPrinterID:String?
     @State private var exportDocument=GCodeDocument()
     @State private var exportName="Druckplatte.gcode"
     @State private var wireframe=false
@@ -50,15 +53,37 @@ struct ContentView:View {
         }
         .preferredColorScheme(.dark)
         .onChange(of:store.source) {_,_ in filamentColors=[:]}
-        .fileImporter(isPresented:$importer,allowedContentTypes:[.item],allowsMultipleSelection:true) {result in do {store.open(try result.get())} catch {store.error=error.localizedDescription}}
+        .fileImporter(isPresented:$importer,allowedContentTypes:[.item],allowsMultipleSelection:true) {result in
+            do {
+                let urls=try result.get(),request=pendingReslice;pendingReslice=nil
+                store.open(urls,onOpened:{url in if let request {presentReslice(url,request:request)}})
+            } catch {pendingReslice=nil;store.error=error.localizedDescription}
+        }
         .fileExporter(isPresented:$exporter,document:exportDocument,contentType:.data,defaultFilename:exportName) {result in
             if case .failure(let error)=result {store.error=error.localizedDescription}
         }
-        .sheet(item:$slicePresentation) {presentation in
-            SlicingSheet(source:presentation.url) {output,package,configuration in try await store.acceptSlice(output,package:package,configuration:configuration,from:presentation.url)}
+        .sheet(item:$slicePresentation,onDismiss:{
+            if let printerID=pendingPrintPrinterID,let package=store.generatedPrintPackage,let configuration=store.generatedPrintConfiguration {
+                pendingPrintPrinterID=nil;printPresentation=PrintPresentation(package:package,configuration:configuration,plate:store.generatedPrintPlate,printerID:printerID)
+            }
+        }) {presentation in
+            SlicingSheet(source:presentation.url,targetPrinter:presentation.target,initialPlate:presentation.initialPlate) {output,package,configuration,sourcePlate,printerID in
+                try await store.acceptSlice(output,package:package,configuration:configuration,from:presentation.url,sourcePlate:sourcePlate)
+                if presentation.returnToPrint {pendingPrintPrinterID=printerID ?? presentation.target?.id}
+            }
         }
         .sheet(isPresented:$settings) {AppSettingsView()}
-        .sheet(item:$printPresentation) {item in BambuPrintSheet(packageURL:item.package,configurationURL:item.configuration,plate:item.plate)}
+        .sheet(item:$printPresentation,onDismiss:{
+            if let request=pendingReslice {
+                if let source=request.source {
+                    pendingReslice=nil;store.reopen(source,onOpened:{url in presentReslice(url,request:request)})
+                } else {importer=true}
+            }
+        }) {item in
+            BambuPrintSheet(packageURL:item.package,configurationURL:item.configuration,plate:item.plate,preferredPrinterID:item.printerID,hasOriginalModel:store.reslicingSource != nil,reslice:{printer in
+                pendingReslice=ResliceRequest(printer:printer,source:store.reslicingSource,sourcePlate:store.originalSlicePlate)
+            })
+        }
         .sheet(isPresented:$renderingSettings) {
             NavigationStack {
                 ScrollView {VStack(alignment:.leading,spacing:22) {renderingControls}.padding(24)}
@@ -72,6 +97,10 @@ struct ContentView:View {
         .alert("Datei konnte nicht verarbeitet werden",isPresented:Binding(get:{store.error != nil},set:{if !$0 {store.error=nil}})) {Button("OK") {store.error=nil}} message:{Text(store.error ?? "")}
         .sheet(isPresented:$info) {NavigationStack {ScrollView {VStack(alignment:.leading,spacing:20) {Text("Deine Modelle. Deine Bühne.").font(.largeTitle.bold());Text("STL Viewer öffnet STL, OBJ mit MTL- oder Vertexfarben, 3MF-Projekte und G-Code. Wähle OBJ, MTL und Bilder gemeinsam aus oder öffne ein vollständiges OBJ-ZIP. Dateien bleiben auf deinem Gerät.");Text("Bedienung").font(.title2.bold());Text("Ein Finger oder Apple Pencil: drehen. Zwei Finger: verschieben. Pinch: zoomen. Die Ansichtstasten richten die Kamera neu aus.");NavigationLink("Lizenzen und Quellcode") {SlicingLicenseView()};Text("3MF & Bambu").font(.title2.bold());Text("Unterstützt Komponenten, Transformationen, Standardfarben, Filamentzuordnungen und rekursiv unterteilte bemalte Dreiecke. OBJ-ZIPs unterstützen MTL-Materialfarben und UV-Bildtexturen. Bildtexturen in 3MF werden mit Ersatzfarbe und Hinweis dargestellt. Enthaltene Druckplatten lassen sich als G-Code öffnen. Die Vorschau führt keinen G-Code aus. Ein Druck startet erst nach deiner Bestätigung im Versanddialog.");Text("STL enthält keine standardisierten Farben; die Modellfarbe lässt sich frei wählen. Maße bei STL/OBJ werden als Millimeter interpretiert.");Link("Datenschutzerklärung",destination:URL(string:"https://pixelpuxel.github.io/STLViewer-Support/datenschutz.html")!);Link("Support und Dateiformate",destination:URL(string:"https://pixelpuxel.github.io/STLViewer-Support/support.html")!);Link("Kontakt: stlviewer@post.schreiber.info",destination:URL(string:"mailto:stlviewer@post.schreiber.info")!)}.padding(24)}.navigationTitle("STL Viewer").toolbar {Button("Fertig") {info=false}}}.preferredColorScheme(.dark)}
         .task {store.receiveShared();if ProcessInfo.processInfo.arguments.contains("--demo") {store.demo()}}
+    }
+    private func presentReslice(_ url:URL,request:ResliceRequest) {
+        guard store.canSlice else {store.error="Bitte die ursprüngliche STL-, OBJ- oder 3MF-Datei mit Modellgeometrie auswählen.";return}
+        slicePresentation=SlicePresentation(url:url,target:request.printer,initialPlate:request.sourcePlate,returnToPrint:true)
     }
     private var header:some View {
         HStack(spacing:12) {
