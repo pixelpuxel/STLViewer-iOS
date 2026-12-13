@@ -1,6 +1,19 @@
 import XCTest
 import UIKit
 final class ViewerUITests:XCTestCase {
+    func testLargeExpanded3MFCanOpenAndReopenFromLibrary() {
+        continueAfterFailure=false
+        let app=XCUIApplication();app.launch()
+        for attempt in 0..<2 {
+            let file=app.buttons["recentFile.Grosses-Archiv-Test.3mf"].firstMatch
+            XCTAssertTrue(file.waitForExistence(timeout:20));reveal(file,in:app);file.tap()
+            XCTAssertTrue(app.staticTexts["3MF"].waitForExistence(timeout:90))
+            XCTAssertTrue(app.otherElements["viewport"].exists)
+            XCTAssertFalse(app.alerts["Datei konnte nicht verarbeitet werden"].exists)
+            let image=XCTAttachment(screenshot:app.screenshot());image.name="Grosses-Archiv-\(attempt)";image.lifetime = .keepAlways;add(image)
+            if attempt==0 {app.terminate();app.launch()}
+        }
+    }
     func testWrongMachineCanBeReslicedForSelectedPrinter() {
         continueAfterFailure=false
         let app=XCUIApplication()

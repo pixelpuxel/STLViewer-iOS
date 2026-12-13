@@ -8,6 +8,12 @@ Der eingebettete originale Bambu-Studio-FFF-Kern erzeugt G-Code auf dem Gerät. 
 
 Der direkte Bambu-Cloud-Versand ist ab Build 15 als Beta integriert. Ein physischer Druckstart wurde noch nicht bestätigt. Konto, Cloud-Broker, Zertifikatsinitialisierung und H2C-Bereitmeldung wurden auf der lokalen Original-SDK-Laufzeit live geprüft. Obergrenzen und Architektur stehen in [Slicing/README.md](Slicing/README.md).
 
+## Große komprimierte Modelle ab Build 19
+
+Die bisherige 768-MB-Grenze summierte unbenutzte Archiveinträge und bezeichnete außerdem einen einzelnen benötigten Eintrag über 256 MB fälschlich als Gesamtarchivüberschreitung. Die Verzeichnisprüfung lehnt ein Archiv aus diesem Grund nicht mehr pauschal ab. Benötigte 3MF-Modell-XML wird bis 2 GiB über eine geprüfte temporäre Datei in 64 KiB-Blöcken verarbeitet. Die Geometrie liegt anschließend in numerischen Punkt-/Indexarrays; Punkte und Dreiecke erzeugen keine einzelnen XML-Objekte. CRC-, Größen-, Speicherplatz- und gemeinsame Geometriegrenzen bleiben aktiv. Andere benötigte Archiveinträge bleiben auf 256 MiB beschränkt, Quelldateien auf 256 MiB, Vorschaugeometrie auf 3 Millionen Dreiecke.
+
+Die öffentliche synthetische Fixture `Large-Streaming.3mf` ist 2,4 MB klein und enthält über 1 GiB entpackte Daten, davon 257 MiB aktive Modell-XML. Sie zeigt exakt eine farbige 20×15-mm-Fläche. Generator: `python 3 scripts/create-large-archive-fixture.py`; Simulatorseeding: `python 3 scripts/seed-large-archive-test.py <eigene-Simulator-UUID>`. Native und iPhone-/iPad-Tests prüfen Einlesen, Farbe/Abmessungen, erneutes Öffnen, Prüfsummen, Cleanup und die Speichergrenze über getrennte Objekte. Die konkrete 30-MB-Datei aus dem Nutzerbericht wurde nicht bereitgestellt und deshalb nicht als geprüft ausgegeben.
+
 ## Lokaler Modulstart ab Build 17
 
 Der Ladefehler208 wird behoben, indem Gastprogramm und ELF-Loader auf Lesbarkeit statt native Darwin-Ausführbarkeit geprüft werden. Der JIT-freie Interpreter und das unveränderte Original-SDK bleiben lokal. Ein gezielter Test reproduziert208 mit gesperrtem X_OK und besteht nach der Korrektur24 Gastaufrufe sowie das Laden des Originalmoduls bis zum absichtlich leeren Anmeldungseingang. Der Abbruch dort endet ohne SDK-Destruktorrennen.25 Offline-Versandverträge und iPhone-/iPad-UI-Prüfungen bestehen; ein physischer Druckstart ist damit weiterhin nicht bestätigt.

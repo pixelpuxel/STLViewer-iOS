@@ -3,20 +3,70 @@ import simd
 
 final class XMLTree: NSObject, XMLParserDelegate {
     final class Element {
-        let tag: String; let attributes:[String:String]; var children:[Element]=[]; var text=""
+        let tag: String; let attributes:[String:String]; var children:[Element]=[]; var text=""; var mesh:Mesh?; var meshPointCount=0; var meshTriangleCount=0
         init(_ name:String,_ attributes:[String:String]) {tag=name.components(separatedBy:":").last!; self.attributes=attributes}
         func attr(_ key:String)->String? {attributes[key] ?? attributes.first(where:{$0.key.components(separatedBy:":").last == key})?.value}
         func child(_ tag:String)->Element? {children.first {$0.tag == tag}}
         func all(_ tag:String)->[Element] {children.filter {$0.tag == tag}}
     }
-    var root:Element?; var stack:[Element]=[]
-    static func parse(_ data:Data) throws -> Element {
-        let delegate=XMLTree(),parser=XMLParser(data:data);parser.shouldResolveExternalEntities=false;parser.delegate=delegate
-        guard parser.parse(),let root=delegate.root else {throw ViewerError.invalid("Die 3MF-XML-Datei ist beschädigt.")};return root
+    final class Mesh {
+        var points:[SIMD3<Float>]=[]
+        var triangles:[SIMD3<Int32>]=[]
+        var properties:[Int:[String:String]]=[:]
     }
-    func parser(_ parser:XMLParser,didStartElement name:String,namespaceURI:String?,qualifiedName:String?,attributes:[String:String]) {let e=Element(name,attributes);stack.last?.children.append(e);if root == nil {root=e};stack.append(e);if stack.count>64 {parser.abortParsing()}}
-    func parser(_ parser:XMLParser,didEndElement:String,namespaceURI:String?,qualifiedName:String?) {_ = stack.popLast()}
-    func parser(_ parser:XMLParser,foundCharacters string:String) {stack.last?.text += string}
+    private var compactMeshes=false,suppressedLeaf=false,nodeCount=0
+    private var currentMesh:Mesh?
+    private var pointCount=0,triangleCount=0,geometryLimit=ModelLoader.maxVertices
+    private var failure:Error?
+    var root:Element?; var stack:[Element]=[]
+    static func parse(_ data:Data) throws ->Element {try parse(XMLParser(data:data))}
+    static func parse(_ stream:InputStream,maximumVertices:Int=ModelLoader.maxVertices) throws ->Element {try parse(XMLParser(stream:stream),compactMeshes:true,maximumVertices:maximumVertices)}
+    private static func parse(_ parser:XMLParser,compactMeshes:Bool=false,maximumVertices:Int=ModelLoader.maxVertices) throws ->Element {
+        let delegate=XMLTree();delegate.compactMeshes=compactMeshes;delegate.geometryLimit=max(0,min(maximumVertices,ModelLoader.maxVertices))
+        parser.shouldResolveExternalEntities=false;parser.delegate=delegate
+        let success=parser.parse()
+        if let failure=delegate.failure {throw failure}
+        guard success,let root=delegate.root else {throw ViewerError.invalid("Die 3MF-XML-Datei ist beschädigt.")}
+        root.meshPointCount=delegate.pointCount;root.meshTriangleCount=delegate.triangleCount
+        return root
+    }
+    func parser(_ parser:XMLParser,didStartElement name:String,namespaceURI:String?,qualifiedName:String?,attributes:[String:String]) {
+        func reject(_ message:String) {failure=ViewerError.invalid(message);parser.abortParsing()}
+        let tag=name.components(separatedBy:":").last ?? name
+        if suppressedLeaf {reject("Ungültig verschachtelte 3MF-Geometrie.");return}
+        if compactMeshes,let mesh=currentMesh {
+            if tag=="vertex",stack.last?.tag=="vertices" {
+                guard let x=Float(attributes["x"] ?? ""),let y=Float(attributes["y"] ?? ""),let z=Float(attributes["z"] ?? ""),x.isFinite,y.isFinite,z.isFinite else {reject("Ungültiger 3MF-Punkt.");return}
+                guard pointCount<geometryLimit else {reject("Das 3MF enthält zu viele Punkte.");return}
+                pointCount+=1;mesh.points.append(SIMD3(x,y,z));suppressedLeaf=true;return
+            }
+            if tag=="triangle",stack.last?.tag=="triangles" {
+                guard let a=Int32(attributes["v1"] ?? ""),let b=Int32(attributes["v2"] ?? ""),let c=Int32(attributes["v3"] ?? ""),min(a,min(b,c))>=0 else {reject("Ungültiger 3MF-Dreiecksindex.");return}
+                guard triangleCount<geometryLimit/3 else {reject("Das 3MF enthält mehr als drei Millionen Dreiecke.");return}
+                var properties=attributes;for key in ["v1","v2","v3"] {properties.removeValue(forKey:key)}
+                if !properties.isEmpty {mesh.properties[mesh.triangles.count]=properties}
+                triangleCount+=1;mesh.triangles.append(SIMD3(a,b,c));suppressedLeaf=true;return
+            }
+        }
+        nodeCount+=1
+        guard nodeCount<=200_000 else {reject("Das 3MF enthält zu viele Metadaten oder Objekte.");return}
+        let element=Element(name,attributes)
+        if compactMeshes,tag=="mesh" {let mesh=Mesh();element.mesh=mesh;currentMesh=mesh}
+        stack.last?.children.append(element);if root==nil {root=element};stack.append(element)
+        if stack.count>64 {reject("Zu tief verschachtelte 3MF-XML-Datei.")}
+    }
+    func parser(_ parser:XMLParser,didEndElement name:String,namespaceURI:String?,qualifiedName:String?) {
+        if suppressedLeaf {suppressedLeaf=false;return}
+        if stack.last?.tag=="mesh" {currentMesh=nil}
+        _=stack.popLast()
+    }
+    func parser(_ parser:XMLParser,foundCharacters string:String) {
+        guard !suppressedLeaf,let element=stack.last else {return}
+        if compactMeshes,["model","resources","object","mesh","vertices","triangles","build","components"].contains(element.tag) {return}
+        if element.text.utf8.count+string.utf8.count>4*1024*1024 {failure=ViewerError.invalid("Ein 3MF-Metadatenfeld ist zu groß.");parser.abortParsing();return}
+        element.text+=string
+    }
+
 }
 
 enum ThreeMFReader {
@@ -32,11 +82,14 @@ enum ThreeMFReader {
             if let gcode=gcodes.first {var result=try GCodeReader.readArchive(archive,path:gcode);result.plates=gcodes;return result}
             throw ViewerError.invalid("Dieses 3MF enthält weder ein Modell noch G-Code.")
         }
-        var documents:[String:Element]=[:]
+        var documents:[String:Element]=[:],cachedPointCount=0,cachedTriangleCount=0
         func document(_ path:String) throws -> Element {
             let key=ModelArchive.clean(path)
             if let d=documents[key] {return d}
-            let d=try XMLTree.parse(archive.read(key));documents[key]=d;return d
+            let d=try archive.withReadStream(key) {try XMLTree.parse($0)}
+            cachedPointCount+=d.meshPointCount;cachedTriangleCount+=d.meshTriangleCount
+            guard cachedPointCount<=ModelLoader.maxVertices,cachedTriangleCount<=ModelLoader.maxVertices/3 else {throw ViewerError.invalid("Die benötigten 3MF-Modelldaten enthalten zu viel Geometrie für die Vorschau.")}
+            documents[key]=d;return d
         }
         var rootPath=modelPaths.first(where:{$0.lowercased() == "3d/3dmodel.model"}) ?? modelPaths[0]
         if archive.entries["_rels/.rels"] != nil {
@@ -71,18 +124,20 @@ enum ThreeMFReader {
             let extruder=assignments[owner+":"+id] ?? assignments[id] ?? inherited
             let base=palette[max(0,extruder-1)%palette.count]
             if let mesh=object.child("mesh") {
-                let points=try (mesh.child("vertices")?.all("vertex") ?? []).map { e -> SIMD3<Float> in
-                    guard let x=Float(e.attr("x") ?? ""),let y=Float(e.attr("y") ?? ""),let z=Float(e.attr("z") ?? ""),x.isFinite,y.isFinite,z.isFinite else {throw ViewerError.invalid("Ungültiger 3MF-Punkt.")}
-                    let p=matrix*SIMD4(x,y,z,1);return SIMD3(p.x,p.y,p.z)
+                guard let compact=mesh.mesh else {throw ViewerError.invalid("Die 3MF-Geometrie fehlt.")}
+                let points=compact.points.map {point ->SIMD3<Float> in
+                    let p=matrix*SIMD4(point.x,point.y,point.z,1);return SIMD3(p.x,p.y,p.z)
                 }
                 var vertices:[SIMD3<Float>]=[],colors:[SIMD4<Float>]=[],vertexFilaments:[Int]=[]
                 let objectColors=resourceColors(doc,object.attr("pid")), objectIndex=Int(object.attr("pindex") ?? "0") ?? 0
                 let objectColor=objectColors.indices.contains(objectIndex) ? objectColors[objectIndex]:base
                 let objectFilament=objectColors.indices.contains(objectIndex) ? -1:max(0,extruder-1)
-                for triangle in mesh.child("triangles")?.all("triangle") ?? [] {
-                    if let paint=triangle.attr("paint_color"),!paint.isEmpty {
+                for (triangleIndex,indices) in compact.triangles.enumerated() {
+                    let attributes=compact.properties[triangleIndex] ?? [:]
+                    func attribute(_ key:String)->String? {attributes[key] ?? attributes.first(where:{$0.key.components(separatedBy:":").last==key})?.value}
+                    if let paint=attribute("paint_color"),!paint.isEmpty {
                         let tri=try (1...3).map {i -> SIMD3<Float> in
-                            guard let index=Int(triangle.attr("v\(i)") ?? ""),points.indices.contains(index) else {throw ViewerError.invalid("Ungültiger 3MF-Dreiecksindex.")};return points[index]
+                            let index=Int(indices[i-1]);guard points.indices.contains(index) else {throw ViewerError.invalid("Ungültiger 3MF-Dreiecksindex.")};return points[index]
                         }
                         for face in try PaintSelector.decode(paint,triangle:tri) {
                             vertices.append(contentsOf:face.points)
@@ -94,10 +149,10 @@ enum ThreeMFReader {
                         }
                         continue
                     }
-                    let tc=resourceColors(doc,triangle.attr("pid") ?? object.attr("pid"))
+                    let tc=resourceColors(doc,attribute("pid") ?? object.attr("pid"))
                     for i in 1...3 {
-                        guard let index=Int(triangle.attr("v\(i)") ?? ""),points.indices.contains(index) else {throw ViewerError.invalid("Ungültiger 3MF-Dreiecksindex.")}
-                        vertices.append(points[index]);let colorIndex=Int(triangle.attr("p\(i)") ?? triangle.attr("p1") ?? object.attr("pindex") ?? "0") ?? 0
+                        let index=Int(indices[i-1]);guard points.indices.contains(index) else {throw ViewerError.invalid("Ungültiger 3MF-Dreiecksindex.")}
+                        vertices.append(points[index]);let colorIndex=Int(attribute("p\(i)") ?? attribute("p1") ?? object.attr("pindex") ?? "0") ?? 0
                         colors.append(tc.indices.contains(colorIndex) ? tc[colorIndex]:objectColor)
                         vertexFilaments.append(tc.indices.contains(colorIndex) ? -1:objectFilament)
                     }

@@ -114,10 +114,3 @@ enum ZIPWriter {
 
 /// Disk capacity is used only to avoid partially written local print packages.
 /// Neither capacity nor any volume identifier is sent to Bambu or analytics.
-enum LocalStorageBudget {
-    static func check(at directory:URL,bytes:Int64) throws {
-        let values=try directory.resourceValues(forKeys:[.volumeAvailableCapacityForImportantUsageKey,.volumeAvailableCapacityKey])
-        let available=values.volumeAvailableCapacityForImportantUsage ?? values.volumeAvailableCapacity.map(Int64.init)
-        if let available,available<bytes {throw ViewerError.invalid("Nicht genügend freier Speicher für das Druckpaket. Bitte Speicher auf diesem Gerät freigeben.")}
-    }
-}

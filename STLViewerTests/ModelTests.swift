@@ -2,6 +2,52 @@ import XCTest
 import simd
 @testable import STLViewer
 final class ModelTests:XCTestCase {
+    func testLargeCompressedArchiveStreamsModelAndIgnoresUnusedPlates() throws {
+        let relative=URL(fileURLWithPath:FileManager.default.currentDirectoryPath).appendingPathComponent("STLViewerTests/SlicingFixtures/Large-Streaming.3mf")
+        let url=FileManager.default.fileExists(atPath:relative.path) ? relative:Bundle(for:Self.self).url(forResource:"Large-Streaming",withExtension:"3mf",subdirectory:"SlicingFixtures")!
+        let data=try Data(contentsOf:url),archive=try ModelArchive(data:data)
+        XCTAssertTrue(data.count<30*1024*1024)
+        XCTAssertTrue(archive.entries["3D/3dmodel.model"]!.size>256*1024*1024)
+        XCTAssertTrue(archive.entries.values.reduce(0,{$0+$1.size})>768*1024*1024)
+        XCTAssertThrowsError(try archive.read("Metadata/unused_plate.gcode"))
+        let model=try ModelLoader.load(url:url)
+        XCTAssertEqual(model.triangleCount,1)
+        XCTAssertEqual(model.bounds.1,SIMD3<Float>(20,15,0))
+        XCTAssertEqual(model.parts[0].colors[0],rgba("FF2255"))
+    }
+    func testCompact3MFGeometryBudgetAlsoCountsSeparateObjects() throws {
+        let mesh="<mesh><vertices><vertex x=\"0\" y=\"0\" z=\"0\"/><vertex x=\"1\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"1\" z=\"0\"/></vertices><triangles><triangle v1=\"0\" v2=\"1\" v3=\"2\"/></triangles></mesh>"
+        let single="<model><resources><object id=\"1\">"+mesh+"</object></resources></model>"
+        let root=try XMLTree.parse(InputStream(data:Data(single.utf8)),maximumVertices:3)
+        XCTAssertEqual(root.meshPointCount,3);XCTAssertEqual(root.meshTriangleCount,1)
+        let multiple="<model><resources><object id=\"1\">"+mesh+"</object><object id=\"2\">"+mesh+"</object></resources></model>"
+        XCTAssertThrowsError(try XMLTree.parse(InputStream(data:Data(multiple.utf8)),maximumVertices:3))
+    }
+    func testCompact3MFMeshDoesNotBuildPerVertexXMLNodes() throws {
+        let xml="<model><resources><object id=\"1\"><mesh><vertices><vertex x=\"0\" y=\"0\" z=\"0\"/><vertex x=\"1\" y=\"0\" z=\"0\"/><vertex x=\"0\" y=\"1\" z=\"0\"/></vertices><triangles><triangle v1=\"0\" v2=\"1\" v3=\"2\" p1=\"2\"/></triangles></mesh></object></resources></model>"
+        let root=try XMLTree.parse(InputStream(data:Data(xml.utf8)))
+        let mesh=root.child("resources")!.child("object")!.child("mesh")!
+        XCTAssertEqual(mesh.mesh!.points.count,3);XCTAssertEqual(mesh.mesh!.triangles.count,1)
+        XCTAssertTrue(mesh.child("vertices")!.children.isEmpty)
+        XCTAssertTrue(mesh.child("triangles")!.children.isEmpty)
+        XCTAssertEqual(mesh.mesh!.properties[0]?["p1"],"2")
+        XCTAssertThrowsError(try XMLTree.parse(InputStream(data:Data(xml.replacingOccurrences(of:"x=\"0\"",with:"x=\"nan\"").utf8))))
+    }
+    func testStreamedArchiveChecksCRCBeforeParsingAndRemovesItsTemporaryFile() throws {
+        let name="3D/3dmodel.model"
+        var data=storedZIP([(name,Data("<model/>".utf8))])
+        data[30+name.utf8.count+2] ^= 1
+        var parsed=false
+        XCTAssertThrowsError(try ModelArchive(data:data).withReadStream(name) {_ in parsed=true})
+        XCTAssertFalse(parsed)
+        let folder=FileManager.default.temporaryDirectory
+        let before=Set(try FileManager.default.contentsOfDirectory(atPath:folder.path).filter {$0.hasPrefix("STLViewer-XML-")})
+        let archive=try ModelArchive(data:storedZIP([(name,Data("<model/>".utf8))]))
+        let tag=try archive.withReadStream(name) {try XMLTree.parse($0).tag}
+        XCTAssertEqual(tag,"model")
+        let after=Set(try FileManager.default.contentsOfDirectory(atPath:folder.path).filter {$0.hasPrefix("STLViewer-XML-")})
+        XCTAssertEqual(before,after)
+    }
     func testSharedImportSurvivesExtensionCleanupAndPreservesMaterials() throws {
         let fm=FileManager.default
         let root=fm.temporaryDirectory.appendingPathComponent(UUID().uuidString)
