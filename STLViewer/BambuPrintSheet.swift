@@ -43,13 +43,13 @@ struct BambuPrintSheet:View {
                 }
                 if let reslice {
                     Section("Modell und Zieldrucker") {
-                        Button(hasOriginalModel ? "Neu slicen · Drucker wählen":"Originalmodell wählen und neu slicen") {
+                        Button(hasOriginalModel ? "Neu slicen · Drucker wählen":"Neu slicen") {
                             guard canEditDestination else {return}
                             if printing.connectionActive,ownsPresentation {printing.cancel()}
                             if let chosen {preferences.printerID=chosen.id}
                             reslice(chosen);dismiss()
                         }.disabled(!canEditDestination).accessibilityIdentifier("resliceForPrinter")
-                        if !hasOriginalModel {Text("Wähle die ursprüngliche STL-, OBJ- oder 3MF-Modelldatei. G-Code allein enthält keine erneut slicbare Modellgeometrie.").font(.caption).foregroundStyle(.secondary)}
+                        if !hasOriginalModel {Text("Benötigt das ursprüngliche 3D-Modell. Die App prüft zuerst die zugehörigen Modelle in der Bibliothek.").font(.caption).foregroundStyle(.secondary)}
                     }
                 }
                 if cloud.credentials==nil {

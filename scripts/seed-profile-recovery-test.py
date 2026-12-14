@@ -15,5 +15,8 @@ result=subprocess.run(['xcrun','simctl','spawn','--standalone',device,str(worker
 status,length=struct.unpack('<II',result.stdout[:8]);assert status==0,result.stdout[8:].decode(errors='replace')
 plan=json.loads(result.stdout[8:8+length]);package=Path(plan['package']);config=Path(plan['configuration']);target=hidden/config.name
 shutil.move(config,target)
-(hidden/'paths.json').write_text(json.dumps({'gcode':code.name,'package':package.name,'configuration':target.name,'plate':1,'originalModel':original.name,'originalSHA256':hashlib.sha256(original.read_bytes()).hexdigest(),'sourcePlate':0})+'\n')
+record={'gcode':code.name,'package':package.name,'configuration':target.name,'plate':1,'originalModel':original.name,'originalSHA256':hashlib.sha256(original.read_bytes()).hexdigest(),'sourcePlate':0}
+if '--legacy' in sys.argv:
+ for key in ['originalModel','originalSHA256','sourcePlate']:record.pop(key,None)
+(hidden/'paths.json').write_text(json.dumps(record)+'\n')
 print('REAL_X2D_PACKAGE_AND_SYNTHETIC_ORIGINAL_SEEDED=true')

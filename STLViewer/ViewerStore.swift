@@ -14,9 +14,47 @@ import Combine
     @Published var generatedPrintPackage:URL?
     @Published var generatedPrintConfiguration:URL?
     @Published var generatedPrintPlate=1
+    @Published private(set) var locatingOriginal=false
     private var savedOriginalModel:URL?
     private(set) var originalSlicePlate=0
-    var reslicingSource:URL? {if canSlice,let source,FileManager.default.fileExists(atPath:source.path) {return source};return savedOriginalModel}
+    var reslicingSource:URL? {if canSlice,let source,FileManager.default.fileExists(atPath:source.path) {return source};return savedOriginalModel.flatMap {FileManager.default.fileExists(atPath:$0.path) ? $0:nil}}
+    /// Legacy imported jobs may have lost their original link. Only bind a
+    /// library project whose actual G-code, machine and nozzles match exactly.
+    func resolveReslicingSource() async ->URL? {
+        if let source=reslicingSource {return source}
+        guard !busy,let current=source else {return nil}
+        let package=generatedPrintPackage ?? (["3mf","zip"].contains(current.pathExtension.lowercased()) ? current:nil)
+        guard let package else {return nil}
+        let platePath=plate=="Modell" ? plates.first:plate
+        let name=platePath.map {($0 as NSString).lastPathComponent} ?? ""
+        let selectedPlate=name.hasPrefix("plate_") && name.hasSuffix(".gcode") ? Int(name.dropFirst(6).dropLast(6)):nil
+        let jobPlate=generatedPrintPackage != nil ? generatedPrintPlate:(selectedPlate ?? 1)
+        let candidates=Array(recent.filter {$0 != package && $0 != current && ["3mf","zip"].contains($0.pathExtension.lowercased())}.prefix(24))
+        let token=generation
+        busy=true;locatingOriginal=true
+        defer {if generation==token {busy=false};locatingOriginal=false}
+        let recovered=await Task.detached(priority:.userInitiated) {() ->URL? in
+            guard let job=try? BambuPrintPackage.read(package,plate:jobPlate) else {return nil}
+            var matches:[String:URL]=[:],readBytes=0
+            for candidate in candidates {
+                if Task.isCancelled {return nil}
+                guard let size=try? candidate.resourceValues(forKeys:[.fileSizeKey]).fileSize,size<=256*1024*1024 else {continue}
+                readBytes+=size;if readBytes>512*1024*1024 {break}
+                let match:(String,URL)?=try? autoreleasepool {
+                    let plan=try BambuPrintPackage.read(candidate,plate:job.plate)
+                    guard plan.gcodeSHA256==job.gcodeSHA256,plan.printer==job.printer,plan.nozzles==job.nozzles else {return nil}
+                    let model=try ModelLoader.load(url:candidate)
+                    guard model.format=="3MF",model.triangleCount>0 else {return nil}
+                    return (plan.sha256,candidate)
+                }
+                if let match {matches[match.0]=match.1;if matches.count>1 {return nil}}
+            }
+            return matches.values.first
+        }.value
+        guard generation==token else {return nil}
+        if let recovered {savedOriginalModel=recovered;originalSlicePlate=max(0,jobPlate-1)}
+        return recovered
+    }
     private var original:LoadedModel?
     private var generation=UUID()
     private var receivingShare=false
@@ -161,17 +199,19 @@ import Combine
         guard let path,let name=path.split(separator:"/").last,name.hasPrefix("plate_"),name.hasSuffix(".gcode"),
               let index=Int(name.dropFirst(6).dropLast(6)),(1...1000).contains(index) else {error="Die geslicte Druckplatte ist nicht eindeutig zugeordnet.";return}
         busy=true;error=nil;let token=UUID();generation=token
+        let originalForReslicing=canSlice ? source:nil
         let folder=library.appendingPathComponent(UUID().uuidString,isDirectory:true)
         do {
-            let prepared=try await Task.detached(priority:.userInitiated) {() throws ->(BambuTransportBuilder.Output,LoadedModel) in
+            let prepared=try await Task.detached(priority:.userInitiated) {() throws ->(BambuTransportBuilder.Output,LoadedModel,URL?) in
                 do {
                     let output=try BambuTransportBuilder.prepare(source:source,plate:index,directory:folder)
-                    try SavedPrintTransport.save(gcode:output.gcode,package:output.package,configuration:output.configuration,plate:index)
-                    return (output,try ModelLoader.load(url:output.gcode))
+                    try SavedPrintTransport.save(gcode:output.gcode,package:output.package,configuration:output.configuration,plate:index,originalSource:originalForReslicing,sourcePlate:max(0,index-1))
+                    let retained=originalForReslicing.map {output.configuration.deletingLastPathComponent().appendingPathComponent("source").appendingPathComponent($0.lastPathComponent)}
+                    return (output,try ModelLoader.load(url:output.gcode),retained)
                 } catch {try? FileManager.default.removeItem(at:folder);throw error}
             }.value
             refresh();guard generation==token else {return}
-            generatedGCode=prepared.0.gcode;generatedPrintPackage=prepared.0.package;generatedPrintConfiguration=prepared.0.configuration;generatedPrintPlate=index
+            generatedGCode=prepared.0.gcode;generatedPrintPackage=prepared.0.package;generatedPrintConfiguration=prepared.0.configuration;generatedPrintPlate=index;savedOriginalModel=prepared.2;originalSlicePlate=max(0,index-1)
             model=prepared.1;plate="Lokal geslict";layer=Double(prepared.1.layers);showSupports=true;busy=false
         } catch {guard generation==token else {return};self.error=error.localizedDescription;busy=false}
     }

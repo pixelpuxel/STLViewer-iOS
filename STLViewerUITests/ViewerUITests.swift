@@ -1,6 +1,21 @@
 import XCTest
 import UIKit
 final class ViewerUITests:XCTestCase {
+    func testMissingOriginalExplainsReslicingWithoutOpeningFilePicker() {
+        continueAfterFailure=false
+        let app=XCUIApplication();app.launch()
+        let file=app.buttons["recentFile.Profilwechsel-Test-Platte-1.gcode"].firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout:20));reveal(file,in:app);file.tap()
+        let slice=app.buttons["openSlicer"];XCTAssertTrue(slice.waitForExistence(timeout:20));slice.tap()
+        let explanation=app.alerts["Zum Neuslicen fehlt das 3D-Modell"]
+        XCTAssertTrue(explanation.waitForExistence(timeout:60))
+        XCTAssertTrue(explanation.buttons["Originalmodell auswählen"].exists)
+        XCTAssertFalse(app.navigationBars["Modell lokal slicen"].exists)
+        let proof=XCTAttachment(screenshot:app.screenshot());proof.name="Fehlendes-Ausgangsmodell-erklaert-statt-Dateidialog";proof.lifetime = .keepAlways;add(proof)
+        explanation.buttons["Abbrechen"].tap()
+        XCTAssertTrue(app.buttons["sendToBambuPrinter"].exists)
+        XCTAssertTrue(app.staticTexts["G-CODE"].exists)
+    }
     func testReopenedGCodeAlwaysOffersSlicingAndExplicitMachineSelection() {
         continueAfterFailure=false
         let app=XCUIApplication();app.launchArguments=["--ui-printer-selection-test","-slicer.profile","bambu-lab-x2d-0-4-nozzle","-slicer.printer","fixture-x2"];app.launch()

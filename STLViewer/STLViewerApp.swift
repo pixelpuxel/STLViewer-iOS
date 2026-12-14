@@ -21,6 +21,8 @@ struct ContentView:View {
     @State private var slicePresentation:SlicePresentation?
     @State private var printPresentation:PrintPresentation?
     @State private var pendingReslice:ResliceRequest?
+    @State private var missingOriginalRequest:ResliceRequest?
+    @State private var showMissingOriginal=false
     @State private var pendingPrintPrinterID:String?
     @State private var exportDocument=GCodeDocument()
     @State private var exportName="Druckplatte.gcode"
@@ -49,7 +51,7 @@ struct ContentView:View {
                 }
             }
             .background(Color(red:0.035,green:0.055,blue:0.075)).foregroundStyle(.white)
-            .overlay {if store.busy {ZStack {Color.black.opacity(0.45);VStack(spacing:16) {ProgressView().tint(accent);Text("Geometrie wird geladen …").font(.headline)}.padding(30).background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:24))}}}
+            .overlay {if store.busy {ZStack {Color.black.opacity(0.45);VStack(spacing:16) {ProgressView().tint(accent);Text(store.locatingOriginal ? "Ausgangsmodell wird gesucht …":"Geometrie wird geladen …").font(.headline)}.padding(30).background(.ultraThinMaterial,in:RoundedRectangle(cornerRadius:24))}}}
         }
         .preferredColorScheme(.dark)
         .onChange(of:store.source) {_,_ in filamentColors=[:]}
@@ -74,11 +76,7 @@ struct ContentView:View {
         }
         .sheet(isPresented:$settings) {AppSettingsView()}
         .sheet(item:$printPresentation,onDismiss:{
-            if let request=pendingReslice {
-                if let source=request.source {
-                    pendingReslice=nil;store.reopen(source,onOpened:{url in presentReslice(url,request:request)})
-                } else {importer=true}
-            }
+            if let request=pendingReslice {pendingReslice=nil;requestSlicing(request)}
         }) {item in
             BambuPrintSheet(packageURL:item.package,configurationURL:item.configuration,plate:item.plate,preferredPrinterID:item.printerID,hasOriginalModel:store.reslicingSource != nil,reslice:{printer in
                 pendingReslice=ResliceRequest(printer:printer,source:store.reslicingSource,sourcePlate:store.originalSlicePlate)
@@ -94,9 +92,27 @@ struct ContentView:View {
         }
         .onOpenURL {store.handleOpenURL($0)}
         .onChange(of:scenePhase) {_,phase in if phase == .active {store.receiveShared()}}
-        .alert("Datei konnte nicht verarbeitet werden",isPresented:Binding(get:{store.error != nil},set:{if !$0 {store.error=nil}})) {Button("OK") {store.error=nil}} message:{Text(store.error ?? "")}
+        .alert(showMissingOriginal ? "Zum Neuslicen fehlt das 3D-Modell":"Datei konnte nicht verarbeitet werden",isPresented:Binding(get:{showMissingOriginal || store.error != nil},set:{if !$0 {showMissingOriginal=false;store.error=nil}})) {
+            if showMissingOriginal {
+                Button("Originalmodell auswählen") {pendingReslice=missingOriginalRequest;missingOriginalRequest=nil;importer=true}
+                Button("Abbrechen",role:.cancel) {missingOriginalRequest=nil}
+            } else {Button("OK") {store.error=nil}}
+        } message:{Text(showMissingOriginal ? "Zu dieser Druckdatei ist kein verwendbares 3D-Ausgangsmodell zugeordnet. Neues Slicing benötigt das ursprüngliche STL-, OBJ- oder 3MF-Projekt. Die angezeigten Druckpfade allein reichen dafür nicht aus.":(store.error ?? ""))}
+
         .sheet(isPresented:$info) {NavigationStack {ScrollView {VStack(alignment:.leading,spacing:20) {Text("Deine Modelle. Deine Bühne.").font(.largeTitle.bold());Text("STL Viewer öffnet STL, OBJ mit MTL- oder Vertexfarben, 3MF-Projekte und G-Code. Wähle OBJ, MTL und Bilder gemeinsam aus oder öffne ein vollständiges OBJ-ZIP. Dateien bleiben auf deinem Gerät.");Text("Bedienung").font(.title2.bold());Text("Ein Finger oder Apple Pencil: drehen. Zwei Finger: verschieben. Pinch: zoomen. Die Ansichtstasten richten die Kamera neu aus.");NavigationLink("Lizenzen und Quellcode") {SlicingLicenseView()};Text("3MF & Bambu").font(.title2.bold());Text("Unterstützt Komponenten, Transformationen, Standardfarben, Filamentzuordnungen und rekursiv unterteilte bemalte Dreiecke. OBJ-ZIPs unterstützen MTL-Materialfarben und UV-Bildtexturen. Bildtexturen in 3MF werden mit Ersatzfarbe und Hinweis dargestellt. Enthaltene Druckplatten lassen sich als G-Code öffnen. Die Vorschau führt keinen G-Code aus. Ein Druck startet erst nach deiner Bestätigung im Versanddialog.");Text("STL enthält keine standardisierten Farben; die Modellfarbe lässt sich frei wählen. Maße bei STL/OBJ werden als Millimeter interpretiert.");Link("Datenschutzerklärung",destination:URL(string:"https://pixelpuxel.github.io/STLViewer-Support/datenschutz.html")!);Link("Support und Dateiformate",destination:URL(string:"https://pixelpuxel.github.io/STLViewer-Support/support.html")!);Link("Kontakt: stlviewer@post.schreiber.info",destination:URL(string:"mailto:stlviewer@post.schreiber.info")!)}.padding(24)}.navigationTitle("STL Viewer").toolbar {Button("Fertig") {info=false}}}.preferredColorScheme(.dark)}
         .task {store.receiveShared();if ProcessInfo.processInfo.arguments.contains("--demo") {store.demo()}}
+    }
+    private func requestSlicing(_ request:ResliceRequest) {
+        let current=store.source
+        Task {
+            let source=await store.resolveReslicingSource()
+            guard store.source==current else {return}
+            if let source {
+                let resolved=ResliceRequest(printer:request.printer,source:source,sourcePlate:store.originalSlicePlate,returnToPrint:request.returnToPrint)
+                if source==store.source,store.canSlice {presentReslice(source,request:resolved)}
+                else {store.reopen(source,onOpened:{presentReslice($0,request:resolved)})}
+            } else {missingOriginalRequest=request;showMissingOriginal=true}
+        }
     }
     private func presentReslice(_ url:URL,request:ResliceRequest) {
         guard store.canSlice else {store.error="Bitte die ursprüngliche STL-, OBJ- oder 3MF-Datei mit Modellgeometrie auswählen.";return}
@@ -138,11 +154,8 @@ struct ContentView:View {
             if store.source != nil,store.canSlice || store.model?.format=="G-CODE" {
                 Button {
                     let request=ResliceRequest(printer:nil,source:store.reslicingSource,sourcePlate:store.originalSlicePlate,returnToPrint:false)
-                    if let source=request.source {
-                        if source==store.source,store.canSlice {presentReslice(source,request:request)}
-                        else {store.reopen(source,onOpened:{presentReslice($0,request:request)})}
-                    } else {pendingReslice=request;importer=true}
-                } label:{Label(store.model?.format=="G-CODE" ? "Neu slicen · Drucker wählen":"Modell slicen · Drucker wählen",systemImage:"square.3.layers.3d").font(.headline).frame(maxWidth:.infinity,minHeight:44).background(accent.opacity(0.15),in:RoundedRectangle(cornerRadius:12))}.tint(accent).disabled(store.busy).accessibilityIdentifier("openSlicer")
+                    requestSlicing(request)
+                } label:{Label(store.model?.format=="G-CODE" ? (store.reslicingSource==nil ? "Neu slicen":"Neu slicen · Drucker wählen"):"Modell slicen · Drucker wählen",systemImage:"square.3.layers.3d").font(.headline).frame(maxWidth:.infinity,minHeight:44).background(accent.opacity(0.15),in:RoundedRectangle(cornerRadius:12))}.tint(accent).disabled(store.busy).accessibilityIdentifier("openSlicer")
             }
         }
     }

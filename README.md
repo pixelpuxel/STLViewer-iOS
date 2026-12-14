@@ -8,6 +8,12 @@ Der eingebettete originale Bambu-Studio-FFF-Kern erzeugt G-Code auf dem Gerät. 
 
 Der direkte Bambu-Cloud-Versand ist ab Build 15 als Beta integriert. Ein physischer Druckstart wurde noch nicht bestätigt. Konto, Cloud-Broker, Zertifikatsinitialisierung und H2C-Bereitmeldung wurden auf der lokalen Original-SDK-Laufzeit live geprüft. Obergrenzen und Architektur stehen in [Slicing/README.md](Slicing/README.md).
 
+## Ausgangsmodell erhalten und wiederfinden ab Build 21
+
+Beim Aufbereiten importierter Druckplatten mit Geometrie bewahrt die App jetzt das vollständige Ausgangsprojekt samt Prüfsumme und Quellplattenindex zum Druckergebnis auf. Ein bekanntes Modell öffnet direkt im Slicer. Für ältere Druckergebnisse ohne Quellenverknüpfung wird auf Anfrage in der eigenen Bibliothek nach einem eindeutigen Projekt mit identischem G-Code-Hash, Maschinen- und Düsenprofil und tatsächlich ladbarer Modellgeometrie gesucht. Es gibt keine Dateinamenheuristik und keinen Download; die Suche ist auf 24 Archive und 512 MiB komprimierte Eingaben begrenzt. Verschiedene passende Archivfassungen werden nicht automatisch ausgewählt.
+
+Fehlt die Zuordnung weiterhin, erscheint eine Erklärung. Die Dateiauswahl öffnet erst nach „Originalmodell auswählen“; Abbrechen erhält die aktuelle Druckdatei. Ein bloßer Druckpfad ist keine ursprüngliche Modellgeometrie. Synthetische Prüfungen decken Erhalt nach Neustart/Entfernen des ursprünglichen Testimports, eindeutige Wiederfindung, mehrdeutige Treffer und den UI-Weg ohne spontanen Dateidialog ab. Der direkte Slicerweg mit gespeicherter Quelle bleibt geprüft.
+
 ## Drucker wählen und erneut slicen ab Build 20
 
 „Neu slicen · Drucker wählen“ ist auch beim Wiederöffnen von G-Code direkt erreichbar. Die App verwendet die aufbewahrte Quellgeometrie oder lässt das Originalmodell auswählen. Im Versanddialog ist Neuslicen unabhängig vom derzeitigen Profil verfügbar. Der Slicer bietet eine eigene Auswahl „Druckermodell“ für X1 Carbon, H2C, H2D und X2D; ein alter gebundener Drucker verhindert keinen Wechsel auf ein anderes Standardprofil.
