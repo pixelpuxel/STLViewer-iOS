@@ -2,6 +2,16 @@ import XCTest
 @testable import STLViewer
 
 final class BambuDispatchRuleTests:XCTestCase {
+    func testDestinationCanChangeDuringPreparationButNeverAfterStartOrAcrossWindows() {
+        for phase in [BambuPrintManager.Phase.connecting,.ready,.cancelled,.failed] {
+            XCTAssertTrue(BambuPrintManager.permitsDestinationChange(active:true,ownsPresentation:true,passedStart:false,phase:phase))
+            XCTAssertFalse(BambuPrintManager.permitsDestinationChange(active:true,ownsPresentation:false,passedStart:false,phase:phase))
+            XCTAssertFalse(BambuPrintManager.permitsDestinationChange(active:true,ownsPresentation:true,passedStart:true,phase:phase))
+        }
+        for phase in [BambuPrintManager.Phase.checking,.sending,.accepted,.confirmed,.unknown] {
+            XCTAssertFalse(BambuPrintManager.permitsDestinationChange(active:true,ownsPresentation:true,passedStart:false,phase:phase))
+        }
+    }
     func testLocalLoaderFailureIsNotReportedAsPrinterDisconnection() {
         XCTAssertTrue(BambuLocalNetworkRuntime.failureMessage(for:208).contains("lokale Druckmodul"))
         XCTAssertFalse(BambuLocalNetworkRuntime.failureMessage(for:208).contains("Druckerverbindung"))

@@ -1,6 +1,6 @@
 {
   "version": "1.0.1",
-  "build": "19",
+  "build": "20",
   "cloudPrintHardwareTest": "pending",
   "originalSDKInSourceRepository": false
 }

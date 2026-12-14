@@ -9,7 +9,7 @@ import UniformTypeIdentifiers
 }
 private struct PrintPresentation:Identifiable {let package:URL;let configuration:URL;var plate:Int=1;var printerID:String?=nil;var id:URL {package}}
 private struct SlicePresentation:Identifiable {let url:URL;var target:BambuPrinter?=nil;var initialPlate=0;var returnToPrint=false;var id:URL {url}}
-private struct ResliceRequest {let printer:BambuPrinter;let source:URL?;let sourcePlate:Int}
+private struct ResliceRequest {let printer:BambuPrinter?;let source:URL?;let sourcePlate:Int;var returnToPrint=true}
 
 struct ContentView:View {
     @StateObject private var store=ViewerStore()
@@ -69,7 +69,7 @@ struct ContentView:View {
         }) {presentation in
             SlicingSheet(source:presentation.url,targetPrinter:presentation.target,initialPlate:presentation.initialPlate) {output,package,configuration,sourcePlate,printerID in
                 try await store.acceptSlice(output,package:package,configuration:configuration,from:presentation.url,sourcePlate:sourcePlate)
-                if presentation.returnToPrint {pendingPrintPrinterID=printerID ?? presentation.target?.id}
+                if presentation.returnToPrint {pendingPrintPrinterID=printerID ?? ""}
             }
         }
         .sheet(isPresented:$settings) {AppSettingsView()}
@@ -100,7 +100,7 @@ struct ContentView:View {
     }
     private func presentReslice(_ url:URL,request:ResliceRequest) {
         guard store.canSlice else {store.error="Bitte die ursprüngliche STL-, OBJ- oder 3MF-Datei mit Modellgeometrie auswählen.";return}
-        slicePresentation=SlicePresentation(url:url,target:request.printer,initialPlate:request.sourcePlate,returnToPrint:true)
+        slicePresentation=SlicePresentation(url:url,target:request.printer,initialPlate:request.sourcePlate,returnToPrint:request.returnToPrint)
     }
     private var header:some View {
         HStack(spacing:12) {
@@ -135,8 +135,14 @@ struct ContentView:View {
             if store.canPreparePrintTransport {
                 Button {Task {await store.prepareImportedPrintTransport();if let package=store.generatedPrintPackage,let configuration=store.generatedPrintConfiguration {printPresentation=PrintPresentation(package:package,configuration:configuration,plate:store.generatedPrintPlate)}}} label:{Label("An Drucker senden",systemImage:"printer.fill").font(.headline).frame(maxWidth:.infinity,minHeight:44).background(accent,in:RoundedRectangle(cornerRadius:12)).foregroundStyle(.black)}.accessibilityIdentifier("prepareBambuTransport")
             }
-            if let source=store.source,store.canSlice {
-                Button {slicePresentation=SlicePresentation(url:source)} label:{Label("Modell slicen",systemImage:"square.3.layers.3d").font(.headline).frame(maxWidth:.infinity,minHeight:44).background(accent.opacity(0.15),in:RoundedRectangle(cornerRadius:12))}.tint(accent).disabled(store.busy).accessibilityIdentifier("openSlicer")
+            if store.source != nil,store.canSlice || store.model?.format=="G-CODE" {
+                Button {
+                    let request=ResliceRequest(printer:nil,source:store.reslicingSource,sourcePlate:store.originalSlicePlate,returnToPrint:false)
+                    if let source=request.source {
+                        if source==store.source,store.canSlice {presentReslice(source,request:request)}
+                        else {store.reopen(source,onOpened:{presentReslice($0,request:request)})}
+                    } else {pendingReslice=request;importer=true}
+                } label:{Label(store.model?.format=="G-CODE" ? "Neu slicen · Drucker wählen":"Modell slicen · Drucker wählen",systemImage:"square.3.layers.3d").font(.headline).frame(maxWidth:.infinity,minHeight:44).background(accent.opacity(0.15),in:RoundedRectangle(cornerRadius:12))}.tint(accent).disabled(store.busy).accessibilityIdentifier("openSlicer")
             }
         }
     }

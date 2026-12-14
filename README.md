@@ -8,6 +8,12 @@ Der eingebettete originale Bambu-Studio-FFF-Kern erzeugt G-Code auf dem Gerät. 
 
 Der direkte Bambu-Cloud-Versand ist ab Build 15 als Beta integriert. Ein physischer Druckstart wurde noch nicht bestätigt. Konto, Cloud-Broker, Zertifikatsinitialisierung und H2C-Bereitmeldung wurden auf der lokalen Original-SDK-Laufzeit live geprüft. Obergrenzen und Architektur stehen in [Slicing/README.md](Slicing/README.md).
 
+## Drucker wählen und erneut slicen ab Build 20
+
+„Neu slicen · Drucker wählen“ ist auch beim Wiederöffnen von G-Code direkt erreichbar. Die App verwendet die aufbewahrte Quellgeometrie oder lässt das Originalmodell auswählen. Im Versanddialog ist Neuslicen unabhängig vom derzeitigen Profil verfügbar. Der Slicer bietet eine eigene Auswahl „Druckermodell“ für X1 Carbon, H2C, H2D und X2D; ein alter gebundener Drucker verhindert keinen Wechsel auf ein anderes Standardprofil.
+
+Vor Startprüfung und GO kann die eigene Vorbereitung durch einen anderen Zieldrucker beendet werden. Während Startprüfung/Übertragung oder für aktive Aufträge anderer Fenster bleibt der Wechsel gesperrt. Die UI aktualisiert den Abschluss einer abgebrochenen Runtime auch nach dem Generationstokenwechsel. Alte ausführbare Dateien bleiben unverändert. Kontodrucker lassen sich über „Druckerliste aktualisieren“ erneut laden; ein physischer Druckstart wurde in diesen Offline-UI-Tests nicht ausgelöst.
+
 ## Große komprimierte Modelle ab Build 19
 
 Die bisherige 768-MB-Grenze summierte unbenutzte Archiveinträge und bezeichnete außerdem einen einzelnen benötigten Eintrag über 256 MB fälschlich als Gesamtarchivüberschreitung. Die Verzeichnisprüfung lehnt ein Archiv aus diesem Grund nicht mehr pauschal ab. Benötigte 3MF-Modell-XML wird bis 2 GiB über eine geprüfte temporäre Datei in 64 KiB-Blöcken verarbeitet. Die Geometrie liegt anschließend in numerischen Punkt-/Indexarrays; Punkte und Dreiecke erzeugen keine einzelnen XML-Objekte. CRC-, Größen-, Speicherplatz- und gemeinsame Geometriegrenzen bleiben aktiv. Andere benötigte Archiveinträge bleiben auf 256 MiB beschränkt, Quelldateien auf 256 MiB, Vorschaugeometrie auf 3 Millionen Dreiecke.

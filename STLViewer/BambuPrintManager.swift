@@ -38,6 +38,9 @@ struct BambuPrintReceipt:Codable,Identifiable {
         guard let presentation else {return false}
         return presentation.package==package.standardizedFileURL && presentation.configuration==configuration.standardizedFileURL && presentation.plate==plate
     }
+    nonisolated static func permitsDestinationChange(active:Bool,ownsPresentation:Bool,passedStart:Bool,phase:Phase)->Bool {
+        !active || (ownsPresentation && !passedStart && ![.checking,.sending,.accepted,.confirmed,.unknown].contains(phase))
+    }
     var busy:Bool {[.connecting,.checking,.sending].contains(phase)}
     var connectionActive:Bool {runtime.busy || phase == .connecting}
     var hasPassedStartGate:Bool {goDate != nil && runtime.goSent}
@@ -65,7 +68,7 @@ struct BambuPrintReceipt:Codable,Identifiable {
         self.cloud=cloud;owner=credentials;userID=uid;self.printer=printer;self.configuration=configuration
         phase = .connecting;message="Druckmodul laden …";error=nil;assignments=[];receipt=nil;goDate=nil
         task=Task {
-            defer {if generation==token {nozzleReply?.resume(throwing:CancellationError());nozzleReply=nil;objectWillChange.send()}}
+            defer {if generation==token {nozzleReply?.resume(throwing:CancellationError());nozzleReply=nil};objectWillChange.send()}
             do {
                 let plan=try BambuPrintPackage.read(packageURL,plate:plate)
                 try plan.validateConfiguration(configuration)

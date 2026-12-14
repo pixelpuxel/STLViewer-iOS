@@ -154,7 +154,9 @@ struct SlicingSheet:View {
     @State private var selectedPrinterID=""
     private var selectedPrinter:BambuPrinter? {cloud.printers.first {$0.id==selectedPrinterID} ?? (targetPrinter?.id==selectedPrinterID ? targetPrinter:nil)}
     private var selectedMachine:String? {selectedPrinter.map {BambuDispatchDescriptor.canonicalMachine($0.model)}}
-    private var matchingProfiles:[SliceProfile] {guard let selectedMachine else {return slicer.profiles};return slicer.profiles.filter {(try? SliceProfile.machine(for:$0.id).name)==selectedMachine}}
+    private var activeModel:String {selectedMachine ?? ((try? SliceProfile.machine(for:profile).name) ?? (slicer.project?.hasProfile==true ? BambuDispatchDescriptor.canonicalMachine(slicer.project?.printer ?? ""):""))}
+    private var availableModels:[String] {Array(Set(slicer.profiles.compactMap {try? SliceProfile.machine(for:$0.id).name})).sorted()}
+    private var matchingProfiles:[SliceProfile] {guard !activeModel.isEmpty else {return slicer.profiles};return slicer.profiles.filter {(try? SliceProfile.machine(for:$0.id).name)==activeModel}}
     private var canUseProject:Bool {guard slicer.project?.hasProfile==true else {return false};guard let selectedMachine else {return true};return BambuDispatchDescriptor.canonicalMachine(slicer.project?.printer ?? "")==selectedMachine}
     private let accent=Color(red:0.3,green:0.94,blue:0.8)
     var body:some View {
@@ -165,6 +167,13 @@ struct SlicingSheet:View {
                 if let project=slicer.project {
                     Section("Druckplatte") {Picker("Platte",selection:$plate) {ForEach(project.plates) {Text($0.name).tag($0.index)}}}.disabled(slicer.running || importing)
                     Section("Drucker und Material") {
+                        Picker("Druckermodell",selection:Binding(get:{activeModel},set:{model in
+                            if selectedMachine != model {selectedPrinterID=""}
+                            profile=SliceProfile.preferred(for:model,profiles:slicer.profiles,previous:profile)
+                        })) {
+                            Text("Bitte auswählen").tag("")
+                            ForEach(availableModels,id:\.self) {Text($0).tag($0)}
+                        }.accessibilityIdentifier("sliceMachine")
                         if !cloud.printers.isEmpty {
                             Picker("Zieldrucker",selection:$selectedPrinterID) {
                                 Text("Nur Druckprofil verwenden").tag("")

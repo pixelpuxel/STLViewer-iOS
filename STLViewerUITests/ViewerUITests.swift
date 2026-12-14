@@ -1,6 +1,28 @@
 import XCTest
 import UIKit
 final class ViewerUITests:XCTestCase {
+    func testReopenedGCodeAlwaysOffersSlicingAndExplicitMachineSelection() {
+        continueAfterFailure=false
+        let app=XCUIApplication();app.launchArguments=["--ui-printer-selection-test","-slicer.profile","bambu-lab-x2d-0-4-nozzle","-slicer.printer","fixture-x2"];app.launch()
+        let file=app.buttons["recentFile.Profilwechsel-Test-Platte-1.gcode"].firstMatch
+        XCTAssertTrue(file.waitForExistence(timeout:20));reveal(file,in:app);file.tap()
+        let slicer=app.buttons["openSlicer"];XCTAssertTrue(slicer.waitForExistence(timeout:20));slicer.tap()
+        let machine=app.buttons["sliceMachine"];XCTAssertTrue(machine.waitForExistence(timeout:20));machine.tap()
+        app.buttons["Bambu Lab H2C"].tap()
+        XCTAssertTrue(app.buttons["sliceProfile"].label.contains("H2C"))
+        machine.tap();app.buttons["Bambu Lab X1 Carbon"].tap()
+        XCTAssertTrue(app.buttons["sliceProfile"].label.contains("X1 Carbon"))
+        let proof=XCTAttachment(screenshot:app.screenshot());proof.name="Druckermodell-beim-Neuslicen-waehlen";proof.lifetime = .keepAlways;add(proof)
+        let slice=app.buttons["Lokal slicen"];reveal(slice,in:app);slice.tap()
+        XCTAssertTrue(app.navigationBars["Modell lokal slicen"].waitForNonExistence(timeout:120))
+        let send=app.buttons["sendToBambuPrinter"];XCTAssertTrue(send.waitForExistence(timeout:20));send.tap()
+        let destination=app.buttons["printDestination"];XCTAssertTrue(destination.waitForExistence(timeout:20));XCTAssertTrue(destination.label.contains("Test X1"))
+        let again=app.buttons["resliceForPrinter"];XCTAssertTrue(again.exists);XCTAssertTrue(again.isEnabled)
+        XCTAssertFalse(app.staticTexts["printerProfileMismatch"].exists)
+        again.tap();XCTAssertTrue(machine.waitForExistence(timeout:20))
+        XCTAssertTrue(machine.label.contains("X1 Carbon"))
+        // Offline fixtures only: no connect, upload or printer start.
+    }
     func testLargeExpanded3MFCanOpenAndReopenFromLibrary() {
         continueAfterFailure=false
         let app=XCUIApplication();app.launch()
@@ -28,6 +50,7 @@ final class ViewerUITests:XCTestCase {
         XCTAssertTrue(destination.label.contains("Test X2"),app.debugDescription)
         destination.tap();app.buttons["Test X1 · X1 Carbon"].tap()
         let mismatch=app.staticTexts["printerProfileMismatch"]
+        reveal(mismatch,in:app)
         XCTAssertTrue(mismatch.waitForExistence(timeout:10))
         XCTAssertFalse(app.buttons["connectPrintModule"].isEnabled)
         let repair=app.buttons["resliceForPrinter"];reveal(repair,in:app)

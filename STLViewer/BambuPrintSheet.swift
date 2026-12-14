@@ -6,7 +6,7 @@ struct BambuPrintSheet:View {
     var plate:Int=1
     var preferredPrinterID:String?=nil
     var hasOriginalModel=false
-    var reslice:((BambuPrinter)->Void)?=nil
+    var reslice:((BambuPrinter?)->Void)?=nil
     @EnvironmentObject private var cloud:BambuCloudStore
     @EnvironmentObject private var printing:BambuPrintManager
     @EnvironmentObject private var preferences:SlicerPreferences
@@ -19,6 +19,9 @@ struct BambuPrintSheet:View {
     private var ownsSelection:Bool {ownsPresentation && printing.printer?.id==selectedPrinter}
     private var chosen:BambuPrinter? {supported.first {$0.id==selectedPrinter}}
     private var compatible:Bool {guard let filePlan,let chosen else {return false};return BambuDispatchDescriptor.canonicalMachine(filePlan.printer)==BambuDispatchDescriptor.canonicalMachine(chosen.model)}
+    private var canEditDestination:Bool {
+        !readingFile && BambuPrintManager.permitsDestinationChange(active:printing.connectionActive,ownsPresentation:ownsPresentation,passedStart:printing.hasPassedStartGate,phase:printing.phase)
+    }
     private var supported:[BambuPrinter] {
         cloud.printers.filter {["Bambu Lab X1 Carbon","Bambu Lab H2D","Bambu Lab H2C","Bambu Lab X2D"].contains(BambuDispatchDescriptor.canonicalMachine($0.model))}
     }
@@ -38,16 +41,33 @@ struct BambuPrintSheet:View {
                     if ownsSelection,let descriptor=printing.descriptor {LabeledContent("Druckplatte",value:bedName(descriptor.bedType))}
                     Text("Slicing und Aufbereitung bleiben auf deinem Gerät. Die Übertragung geht direkt an Bambu und den gewählten Drucker.").font(.caption).foregroundStyle(.secondary)
                 }
+                if let reslice {
+                    Section("Modell und Zieldrucker") {
+                        Button(hasOriginalModel ? "Neu slicen · Drucker wählen":"Originalmodell wählen und neu slicen") {
+                            guard canEditDestination else {return}
+                            if printing.connectionActive,ownsPresentation {printing.cancel()}
+                            if let chosen {preferences.printerID=chosen.id}
+                            reslice(chosen);dismiss()
+                        }.disabled(!canEditDestination).accessibilityIdentifier("resliceForPrinter")
+                        if !hasOriginalModel {Text("Wähle die ursprüngliche STL-, OBJ- oder 3MF-Modelldatei. G-Code allein enthält keine erneut slicbare Modellgeometrie.").font(.caption).foregroundStyle(.secondary)}
+                    }
+                }
                 if cloud.credentials==nil {
                     Section {NavigationLink("Bambu-Konto verbinden") {BambuCloudView()}}
                 } else {
                     Section("Drucker") {
                         if supported.isEmpty {Text("Kein unterstützter Drucker im Konto gefunden.").foregroundStyle(.secondary)}
-                        Picker("Drucker",selection:$selectedPrinter) {
+                        Picker("Drucker",selection:Binding(get:{selectedPrinter},set:{if canEditDestination {selectedPrinter=$0}})) {
                             Text("Bitte auswählen").tag("")
                             ForEach(supported) {printer in Text(printer.name+" · "+printer.model+(printer.online ? "":" · Offline")).tag(printer.id)}
-                        }.disabled(printing.connectionActive || readingFile).accessibilityIdentifier("printDestination")
+                        }.disabled(!canEditDestination).accessibilityIdentifier("printDestination")
                         if let printer=supported.first(where:{$0.id==selectedPrinter}) {LabeledContent("Modell",value:printer.model)}
+                        if ownsPresentation,printing.connectionActive,!printing.hasPassedStartGate {
+                            Text(printing.phase == .cancelled ? "Die vorherige Verbindung wird beendet. Du kannst den Zieldrucker bereits ändern oder neu slicen.":"Ein anderer Zieldrucker beendet die aktuelle Vorbereitung. Zum Wechsel auf ein anderes Modell neu slicen.").font(.caption).foregroundStyle(.secondary)
+                        }
+                        if let filePlan,let chosen,!compatible {
+                            Text("Diese Datei wurde für \(BambuDispatchDescriptor.canonicalMachine(filePlan.printer)) geslict. \(chosen.name) ist ein \(BambuDispatchDescriptor.canonicalMachine(chosen.model)). Für diesen Drucker müssen die Druckpfade neu berechnet werden.").foregroundStyle(.orange).accessibilityIdentifier("printerProfileMismatch")
+                        }
                         if printing.connectionActive && !ownsPresentation {Text("In einem anderen Fenster wird bereits ein Druckauftrag vorbereitet oder übertragen.").foregroundStyle(.secondary)}
                         if !printing.connectionActive {
                             Button("Drucker verbinden") {
@@ -58,18 +78,8 @@ struct BambuPrintSheet:View {
                         if ownsSelection,printing.phase == .connecting {ProgressView(printing.message);Text("Die erste Verbindung benötigt etwas Zeit. Du kannst die Filamente bereits prüfen.").font(.caption).foregroundStyle(.secondary)}
                         else if ownsSelection,!printing.message.isEmpty {Text(printing.message).foregroundStyle(printing.phase == .confirmed ? .green:.secondary)}
                         if ownsSelection,printing.phase == .ready {Button("Belegung aktualisieren") {printing.refreshInventory()}}
+                        Button("Druckerliste aktualisieren") {Task {await cloud.refresh();localError=cloud.error}}.disabled(cloud.busy || !canEditDestination).accessibilityIdentifier("refreshPrintDestinations")
                         NavigationLink("Bambu-Konto & Drucker") {BambuCloudView()}
-                    }
-                    if let filePlan,let chosen,!compatible {
-                        Section("Für diesen Drucker neu slicen") {
-                            Text("Diese Datei wurde für \(BambuDispatchDescriptor.canonicalMachine(filePlan.printer)) geslict. \(chosen.name) ist ein \(BambuDispatchDescriptor.canonicalMachine(chosen.model)). Für diesen Drucker müssen die Druckpfade neu berechnet werden.").foregroundStyle(.orange).accessibilityIdentifier("printerProfileMismatch")
-                            if let reslice {
-                                Button(hasOriginalModel ? "Für \(chosen.model) neu slicen":"Originalmodell auswählen und neu slicen") {
-                                    preferences.printerID=chosen.id;reslice(chosen);dismiss()
-                                }.disabled(printing.connectionActive).accessibilityIdentifier("resliceForPrinter")
-                            }
-                            if !hasOriginalModel {Text("Wähle die ursprüngliche STL-, OBJ- oder 3MF-Modelldatei. Aus G-Code allein lässt sich das Modell nicht neu slicen.").font(.caption).foregroundStyle(.secondary)}
-                        }
                     }
                     if ownsSelection,compatible,[.connecting,.ready,.checking,.sending,.accepted,.confirmed,.unknown].contains(printing.phase),let descriptor=printing.descriptor {
                         let pre=try? printing.preflight()
@@ -135,7 +145,7 @@ struct BambuPrintSheet:View {
                     selectedPrinter=BambuDispatchDescriptor.preferredPrinter(for:filePlan.printer,among:supported,preferredID:preferredPrinterID ?? preferences.printerID)
                 }
             }
-            .onChange(of:selectedPrinter) {_,_ in localError=nil}
+            .onChange(of:selectedPrinter) {old,new in localError=nil;if !old.isEmpty,old != new,printing.connectionActive,ownsPresentation,canEditDestination {printing.cancel()}}
             .onChange(of:cloud.credentials?.token) {_,_ in if !printing.ownsAccount {printing.cancel()}}
             .onDisappear {if ownsPresentation && !printing.hasPassedStartGate {printing.cancel()}}
         }.preferredColorScheme(.dark)
